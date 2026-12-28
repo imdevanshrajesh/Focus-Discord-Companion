@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
 import type { AnilistHit } from "../anime/anilist";
 import { searchAnime } from "../anime/anilist";
-import { isMacOS } from "../lib/platform";
 import {
+  currentMode,
   equipAnime,
   equippedAnime,
+  importDcrpAnime,
   removeAnime,
+  setMode,
   setScreen,
   upsertAnime,
   useAppState,
 } from "../store";
 import type { AnimePreset } from "../types";
+import { AppHeader } from "./AppHeader";
+import { PlusIcon, SearchIcon, SparklesIcon } from "./Icons";
 
 const emptyForm = (): AnimePreset => ({
   id: crypto.randomUUID(),
@@ -24,8 +28,11 @@ const emptyForm = (): AnimePreset => ({
 
 export function LibraryScreen() {
   const state = useAppState();
+  const mode = currentMode();
   const equipped = equippedAnime();
-  const isMac = isMacOS();
+  const watchingProfile = state.modes.find((m) => m.activityType === "watching");
+  const isWatching = mode.activityType === "watching";
+
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<AnilistHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -82,149 +89,230 @@ export function LibraryScreen() {
   }
 
   return (
-    <div className="flex min-h-full flex-col px-5 pb-6">
-      <header
-        data-tauri-drag-region
-        className={`mb-4 flex items-center justify-between pt-2.5 pr-1 ${isMac ? "pl-16" : ""}`}
-      >
-        <button type="button" className="font-bold" onClick={() => setScreen("timer")}>
-          ← Timer
-        </button>
-        <h1 data-tauri-drag-region className="text-lg font-extrabold">
-          Anime library
-        </h1>
-        <button type="button" className="font-bold" onClick={() => setForm(emptyForm())}>
-          New
-        </button>
-      </header>
+    <div className="flex min-h-full flex-col pb-6">
+      <AppHeader />
 
-      <input
-        className="ghost-field"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search AniList…"
-      />
-      {searching ? <p className="mt-2 text-sm text-white/70">Searching…</p> : null}
-      {error ? <p className="mt-2 text-sm text-white/80">{error}</p> : null}
+      <main className="mx-auto w-full max-w-5xl flex-1 space-y-4 px-5 pt-4">
+        {!isWatching ? (
+          <div className="panel flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+            <p className="text-white/85">
+              Anime selection only appears on the timer and on Discord when a{" "}
+              <span className="font-extrabold">Watching</span> profile is active.
+            </p>
+            {watchingProfile ? (
+              <button
+                type="button"
+                className="rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-black"
+                onClick={() => {
+                  setMode(watchingProfile.id);
+                  setScreen("timer");
+                }}
+              >
+                Switch to {watchingProfile.label}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
-      {hits.length > 0 ? (
-        <div className="mt-3 space-y-2">
-          {hits.map((hit) => (
-            <button
-              key={hit.id}
-              type="button"
-              className="panel flex w-full items-center gap-3 p-2 text-left"
-              onClick={() => fromHit(hit)}
-            >
-              {hit.coverUrl ? (
-                <img src={hit.coverUrl} alt="" className="h-12 w-12 rounded-md object-cover" />
-              ) : (
-                <div className="h-12 w-12 rounded-md bg-black/20" />
-              )}
-              <span className="min-w-0 flex-1 truncate font-bold">{hit.name}</span>
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative min-w-[220px] flex-1">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/55" />
+            <input
+              className="ghost-field pl-10"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search AniList to add an anime…"
+            />
+          </div>
+          <button
+            type="button"
+            className="flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2.5 text-xs font-extrabold transition hover:bg-white/25"
+            onClick={() => importDcrpAnime()}
+          >
+            <SparklesIcon className="h-3.5 w-3.5" />
+            <span>DCRP Anime Presets</span>
+          </button>
+          <button
+            type="button"
+            className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-black shadow-sm transition hover:bg-white/90"
+            onClick={() => setForm(emptyForm())}
+          >
+            <PlusIcon className="h-3.5 w-3.5" />
+            <span>Custom Anime</span>
+          </button>
         </div>
-      ) : null}
 
-      <h2 className="mt-5 mb-2 text-sm font-extrabold uppercase tracking-wider text-white/70">
-        Saved
-      </h2>
-      <div className="space-y-2">
-        {state.anime.length === 0 ? (
-          <p className="text-sm text-white/70">
-            Search AniList or add a custom preset. Equip one to show its cover, wiki, and trailer
-            on Discord.
-          </p>
-        ) : (
-          state.anime.map((item) => {
-            const active = equipped?.id === item.id;
-            return (
-              <div key={item.id} className="panel flex items-center gap-3 p-2">
-                {item.gifUrl || item.coverUrl ? (
-                  <img
-                    src={item.gifUrl || item.coverUrl}
-                    alt=""
-                    className="gif-thumb h-12 w-12 rounded-md"
-                  />
-                ) : (
-                  <div className="h-12 w-12 rounded-md bg-black/20" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold">{item.name}</p>
-                  <p className="truncate text-xs text-white/70">{item.note || "No note"}</p>
-                </div>
+        {searching ? <p className="text-xs text-white/75">Searching AniList…</p> : null}
+        {error ? <p className="text-xs text-red-200">{error}</p> : null}
+
+        {hits.length > 0 ? (
+          <section className="space-y-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-white/70">
+              AniList Results
+            </h2>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {hits.map((hit) => (
                 <button
+                  key={hit.id}
                   type="button"
-                  className="text-xs font-extrabold"
-                  onClick={() => equipAnime(active ? null : item.id)}
+                  className="panel flex items-center gap-3 p-2.5 text-left transition hover:bg-black/30"
+                  onClick={() => fromHit(hit)}
                 >
-                  {active ? "Unequip" : "Equip"}
+                  {hit.coverUrl ? (
+                    <img
+                      src={hit.coverUrl}
+                      alt=""
+                      className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <div className="h-12 w-12 shrink-0 rounded-lg bg-black/25" />
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold">{hit.name}</span>
+                  <span className="text-xs font-extrabold text-white/60">Add</span>
                 </button>
-                <button type="button" className="text-xs font-bold" onClick={() => setForm(item)}>
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className="text-xs font-bold"
-                  onClick={() => removeAnime(item.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            );
-          })
-        )}
-      </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-white/70">
+              Saved Anime ({state.anime.length})
+            </h2>
+            {equipped ? (
+              <button
+                type="button"
+                className="text-xs font-bold text-white/75 underline hover:text-white"
+                onClick={() => equipAnime(null)}
+              >
+                Unequip current ({equipped.name})
+              </button>
+            ) : null}
+          </div>
+
+          {state.anime.length === 0 ? (
+            <div className="panel p-6 text-center text-sm text-white/75">
+              Search AniList, import DCRP Anime Presets (One Piece, Naruto), or create a custom
+              entry. Equipped anime appears when your active profile uses{" "}
+              <span className="font-bold">Watching</span>.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {state.anime.map((item) => {
+                const active = equipped?.id === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className={`panel flex items-center gap-3 p-3 ${
+                      active ? "ring-2 ring-white/70" : ""
+                    }`}
+                  >
+                    {item.gifUrl || item.coverUrl ? (
+                      <img
+                        src={item.gifUrl || item.coverUrl}
+                        alt=""
+                        className="gif-thumb h-14 w-14 shrink-0 rounded-xl"
+                      />
+                    ) : (
+                      <div className="h-14 w-14 shrink-0 rounded-xl bg-black/25" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-extrabold">{item.name}</p>
+                      <p className="truncate text-xs text-white/70">{item.note || "No note"}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition ${
+                          active
+                            ? "bg-white text-black"
+                            : "bg-white/15 text-white hover:bg-white/25"
+                        }`}
+                        onClick={() => equipAnime(active ? null : item.id)}
+                      >
+                        {active ? "Equipped" : "Equip"}
+                      </button>
+                      <button
+                        type="button"
+                        className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-bold hover:bg-white/20"
+                        onClick={() => setForm(item)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="rounded-lg bg-red-500/20 px-2.5 py-1.5 text-xs font-bold text-red-100 hover:bg-red-500/35"
+                        onClick={() => removeAnime(item.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </main>
 
       {form ? (
         <div
           data-no-drag
-          className="fixed inset-0 z-30 flex items-end bg-black/40 p-4 sm:items-center"
+          className="fixed inset-0 z-30 flex items-end justify-center bg-black/55 p-4 sm:items-center"
         >
           <form
-            className="panel w-full space-y-2 bg-[#2b2b2b] p-4"
+            className="panel w-full max-w-lg space-y-2.5 bg-[#1d1f24] p-5"
             onSubmit={(event) => {
               event.preventDefault();
               saveForm(true);
             }}
           >
-            <h3 className="font-extrabold">Preset</h3>
-            <Field
-              label="Name"
-              value={form.name}
-              onChange={(name) => setForm({ ...form, name })}
-            />
-            <Field
-              label="Cover URL"
-              value={form.coverUrl}
-              onChange={(coverUrl) => setForm({ ...form, coverUrl })}
-            />
-            <Field
-              label="GIF URL (optional, used on Discord)"
-              value={form.gifUrl}
-              onChange={(gifUrl) => setForm({ ...form, gifUrl })}
-            />
-            <Field
-              label="Wiki URL"
-              value={form.wikiUrl}
-              onChange={(wikiUrl) => setForm({ ...form, wikiUrl })}
-            />
-            <Field
-              label="Trailer URL"
-              value={form.trailerUrl}
-              onChange={(trailerUrl) => setForm({ ...form, trailerUrl })}
-            />
-            <Field
-              label="Episode / note"
-              value={form.note}
-              onChange={(note) => setForm({ ...form, note })}
-            />
-            <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={() => setForm(null)}>
+            <h3 className="text-base font-extrabold">Anime Preset</h3>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <Field
+                label="Name"
+                value={form.name}
+                onChange={(name) => setForm({ ...form, name })}
+              />
+              <Field
+                label="Episode / note"
+                value={form.note}
+                onChange={(note) => setForm({ ...form, note })}
+              />
+              <Field
+                label="Cover URL"
+                value={form.coverUrl}
+                onChange={(coverUrl) => setForm({ ...form, coverUrl })}
+              />
+              <Field
+                label="GIF URL (optional, used on Discord)"
+                value={form.gifUrl}
+                onChange={(gifUrl) => setForm({ ...form, gifUrl })}
+              />
+              <Field
+                label="Wiki URL"
+                value={form.wikiUrl}
+                onChange={(wikiUrl) => setForm({ ...form, wikiUrl })}
+              />
+              <Field
+                label="Trailer URL"
+                value={form.trailerUrl}
+                onChange={(trailerUrl) => setForm({ ...form, trailerUrl })}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                className="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold hover:bg-white/20"
+                onClick={() => setForm(null)}
+              >
                 Cancel
               </button>
-              <button type="submit" className="font-extrabold">
+              <button
+                type="submit"
+                className="rounded-lg bg-white px-4 py-2 text-xs font-extrabold text-black"
+              >
                 Save & equip
               </button>
             </div>
@@ -245,7 +333,7 @@ function Field({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="block text-xs font-bold text-white/70">
+    <label className="block text-xs font-bold text-white/75">
       {label}
       <input
         className="ghost-field mt-1"

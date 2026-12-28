@@ -175,7 +175,7 @@ export default function App() {
     if (!state.hydrated) return;
     const size = state.compactMode
       ? new LogicalSize(380, 560)
-      : new LogicalSize(400, 720);
+      : new LogicalSize(840, 640);
     void getCurrentWindow()
       .setSize(size)
       .catch(() => undefined);

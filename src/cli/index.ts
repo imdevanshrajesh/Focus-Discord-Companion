@@ -1,3 +1,4 @@
+import { mergeDcrpIntoPersisted } from "../dcrp";
 import {
   createProfileInteractive,
   runSetupWizard,
@@ -17,6 +18,7 @@ Usage:
   focus-cli profile add            Create and save a new local profile
   focus-cli profile use <name|id>  Switch active profile
   focus-cli profile remove <name>  Delete a saved profile
+  focus-cli import-dcrp            Import DCRP preset pack (7 profiles + anime presets)
   focus-cli uninstall              Uninstall focus-cli (and optionally local data / app)
 
 Options:
@@ -66,6 +68,13 @@ async function main() {
     const updated = await runSetupWizard(state, storePath);
     saveCliPersisted(storePath, updated);
     console.log(`\nSaved locally to ${storePath}`);
+    return;
+  }
+  if (first === "import-dcrp") {
+    const state = loadCliPersisted(storePath);
+    const updated = mergeDcrpIntoPersisted(state);
+    saveCliPersisted(storePath, updated);
+    console.log(`Imported DCRP preset pack (${updated.modes.length} profiles) to ${storePath}`);
     return;
   }
   if (first === "profile") {

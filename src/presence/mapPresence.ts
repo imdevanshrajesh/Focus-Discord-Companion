@@ -23,9 +23,11 @@ export function mapPresence(input: MapPresenceInput): PresencePreview {
   const watchingAnime = mode.activityType === "watching" ? anime : null;
   const details = watchingAnime
     ? clamp(watchingAnime.name)
-    : clamp(task ? `${mode.label} • ${task}` : mode.label);
+    : task
+      ? clamp(`${mode.label} • ${task}`)
+      : clamp(mode.defaultDetails || mode.label);
 
-  const extra = watchingAnime ? watchingAnime.note || task : "";
+  const extra = watchingAnime ? watchingAnime.note || task : mode.defaultState || "";
   let state: string;
   if (timer.running) {
     state = extra ? `${extra} • ${phaseLabel(timer.phase)}` : phaseLabel(timer.phase);
@@ -35,13 +37,18 @@ export function mapPresence(input: MapPresenceInput): PresencePreview {
     state = extra || "Ready";
   }
 
-  const buttons: PresencePreview["buttons"] = [];
-  if (anime?.wikiUrl && isHttpUrl(anime.wikiUrl)) {
-    buttons.push({ label: "Wiki", url: anime.wikiUrl });
+  const animeButtons: PresencePreview["buttons"] = [];
+  if (watchingAnime?.wikiUrl && isHttpUrl(watchingAnime.wikiUrl)) {
+    animeButtons.push({ label: "Wiki", url: watchingAnime.wikiUrl });
   }
-  if (anime?.trailerUrl && isHttpUrl(anime.trailerUrl) && buttons.length < 2) {
-    buttons.push({ label: "Trailer", url: anime.trailerUrl });
+  if (watchingAnime?.trailerUrl && isHttpUrl(watchingAnime.trailerUrl) && animeButtons.length < 2) {
+    animeButtons.push({ label: "Trailer", url: watchingAnime.trailerUrl });
   }
+  const modeButtons = (mode.buttons ?? [])
+    .filter((b) => b.label.trim().length > 0 && isHttpUrl(b.url))
+    .slice(0, 2)
+    .map((b) => ({ label: b.label.trim(), url: b.url.trim() }));
+  const buttons = animeButtons.length > 0 ? animeButtons : modeButtons;
 
   const remaining = timer.running && timer.endsAt ? Math.max(0, timer.endsAt - Date.now()) : 0;
   const timeLabel = timer.running
@@ -50,7 +57,7 @@ export function mapPresence(input: MapPresenceInput): PresencePreview {
       ? "Paused"
       : "";
 
-  const art = pickArt(mode, anime, timer.phase, phaseGifs);
+  const art = pickArt(mode, watchingAnime, timer.phase, phaseGifs);
 
   const resolvedActivity = watchingAnime ? "watching" : mode.activityType;
   const headerKind =
@@ -82,40 +89,51 @@ export function mapPresence(input: MapPresenceInput): PresencePreview {
 
 function pickArt(
   mode: Mode,
-  anime: AnimePreset | null,
+  watchingAnime: AnimePreset | null,
   phase: TimerPhase,
   phaseGifs: Record<TimerPhase, string>,
 ): Pick<PresencePreview, "largeImage" | "largeText" | "smallImage" | "smallText"> {
-  const animeArt = animeArtUrl(anime);
+  const animeArt = animeArtUrl(watchingAnime);
   const modeArt = modeArtUrl(mode);
   const breakArt = phase !== "focus" ? phaseArtUrl(phase, phaseGifs) : undefined;
+  const modeSmall = isHttpUrl(mode.smallImage) ? mode.smallImage : undefined;
 
   if (animeArt) {
     const small =
       breakArt && breakArt !== animeArt
         ? breakArt
-        : modeArt && modeArt !== animeArt
-          ? modeArt
-          : undefined;
+        : modeSmall
+          ? modeSmall
+          : modeArt && modeArt !== animeArt
+            ? modeArt
+            : undefined;
     return {
       largeImage: animeArt,
-      largeText: clamp(anime?.name || mode.label),
+      largeText: clamp(watchingAnime?.name || mode.largeText || mode.label),
       smallImage: small,
-      smallText: small === breakArt ? phaseLabel(phase) : mode.label,
+      smallText:
+        small === breakArt
+          ? phaseLabel(phase)
+          : small === modeSmall
+            ? mode.smallText || "Verified Status"
+            : mode.label,
     };
   }
 
   if (breakArt) {
+    const small = modeArt && modeArt !== breakArt ? modeArt : modeSmall;
     return {
       largeImage: breakArt,
       largeText: phaseLabel(phase),
-      smallImage: modeArt && modeArt !== breakArt ? modeArt : undefined,
-      smallText: mode.label,
+      smallImage: small,
+      smallText: small === modeSmall ? mode.smallText || "Verified Status" : mode.label,
     };
   }
 
   return {
     largeImage: modeArt,
-    largeText: mode.label,
+    largeText: mode.largeText?.trim() || mode.label,
+    smallImage: modeSmall,
+    smallText: modeSmall ? mode.smallText || "Verified Status" : undefined,
   };
 }

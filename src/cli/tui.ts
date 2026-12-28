@@ -239,7 +239,11 @@ export async function runTerminalApp(storePath: string): Promise<void> {
       `  ${progressBar(pct)}`,
       "",
       `${c(ANSI.bold, "Task:")}    ${state.task || c(ANSI.dim, "(none)")}`,
-      `${c(ANSI.bold, "Anime:")}   ${anime ? `${anime.name}${anime.note ? ` · ${anime.note}` : ""}` : c(ANSI.dim, "(none)")}`,
+      ...(mode.activityType === "watching"
+        ? [
+            `${c(ANSI.bold, "Anime:")}   ${anime ? `${anime.name}${anime.note ? ` · ${anime.note}` : ""}` : c(ANSI.dim, "(none)")}`,
+          ]
+        : []),
       `${c(ANSI.bold, "Today:")}   ${state.completedFocusToday} sessions · ${state.focusMinutesToday} min`,
       "",
       c(ANSI.dim, "─── Discord Preview ────────────────────────────────"),
@@ -399,6 +403,11 @@ export async function runTerminalApp(storePath: string): Promise<void> {
       return;
     }
     if (key === "a" || key === "A") {
+      if (activeProfile().activityType !== "watching") {
+        lastNotice = "Switch to a Watching profile to select anime.";
+        render();
+        return;
+      }
       void withPrompt(async () => {
         state = await runAnimePrompt(state);
       });

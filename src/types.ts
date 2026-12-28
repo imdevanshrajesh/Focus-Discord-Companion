@@ -1,6 +1,7 @@
 export type TimerPhase = "focus" | "shortBreak" | "longBreak";
 export type ActivityKind = "playing" | "watching" | "listening" | "competing";
 export type Screen = "timer" | "library" | "settings";
+export type PresetGroup = "miku" | "gaming";
 
 export interface Mode {
   id: string;
@@ -10,6 +11,13 @@ export interface Mode {
   gifUrl: string;
   clientId: string;
   defaultTask?: string;
+  defaultDetails?: string;
+  defaultState?: string;
+  largeText?: string;
+  smallImage?: string;
+  smallText?: string;
+  buttons?: PresenceButton[];
+  presetGroup?: PresetGroup;
 }
 
 export type Profile = Mode;

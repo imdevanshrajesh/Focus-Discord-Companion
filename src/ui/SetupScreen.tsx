@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { PROFILE_COLORS, SUGGESTED_PROFILE_TEMPLATES } from "../defaults";
+import { createDcrpProfiles } from "../dcrp";
 import { isMacOS } from "../lib/platform";
-import { completeSetup, useAppState } from "../store";
+import { completeSetup, importDcrpPack, useAppState } from "../store";
 import type { ActivityKind } from "../types";
+import { SparklesIcon } from "./Icons";
 
 const ACTIVITY_KINDS: { id: ActivityKind; label: string }[] = [
   { id: "playing", label: "Playing" },
@@ -15,6 +17,7 @@ const ACTIVITY_KINDS: { id: ActivityKind; label: string }[] = [
 export function SetupScreen({ onDone }: { onDone: () => void }) {
   const state = useAppState();
   const isMac = isMacOS();
+  const dcrpProfiles = createDcrpProfiles();
   const [name, setName] = useState("");
   const [clientId, setClientId] = useState(state.clientId || "");
   const [activityType, setActivityType] = useState<ActivityKind>("playing");
@@ -51,197 +54,258 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
     onDone();
   }
 
+  function handleImportDcrp() {
+    importDcrpPack();
+    onDone();
+  }
+
   return (
     <div
-      className="flex min-h-full flex-col px-6 pb-8"
+      className="flex min-h-full flex-col pb-8"
       style={{ ["--focus-bg" as string]: color }}
     >
       <header
         data-tauri-drag-region
-        className={`flex items-center justify-between pt-3 pb-2 ${isMac ? "pl-16" : ""}`}
+        className={`flex items-center justify-between border-b border-white/10 bg-black/10 py-3 pr-5 ${
+          isMac ? "pl-20" : "pl-6"
+        }`}
       >
-        <span data-tauri-drag-region className="text-xs font-extrabold uppercase tracking-widest text-white/70">
-          First-Time Setup
+        <span
+          data-tauri-drag-region
+          className="text-xs font-extrabold uppercase tracking-widest text-white/80"
+        >
+          Focus · First-Time Setup
         </span>
       </header>
 
-      <h1 className="text-2xl font-extrabold">Welcome to Focus</h1>
-      <p className="mt-1.5 text-xs leading-5 text-white/85">
-        Set up your own local profile and Discord Application ID. Nothing uses a hardcoded default
-        — your profiles are saved locally on this device.
-      </p>
+      <main className="mx-auto grid w-full max-w-4xl flex-1 grid-cols-1 gap-5 px-6 pt-5 md:grid-cols-[0.9fr_1.1fr]">
+        <div className="flex flex-col gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight">Welcome to Focus</h1>
+            <p className="mt-2 text-sm leading-6 text-white/85">
+              Set up your own local profile and Discord Application ID. Everything stays locally on
+              your device and syncs with <span className="font-mono text-xs">focus-cli</span>.
+            </p>
+          </div>
 
-      <div className="mt-3">
-        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/70">
-          Quick fill (style only — ID is always yours)
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {SUGGESTED_PROFILE_TEMPLATES.map((tpl) => (
-            <button
-              key={tpl.label}
-              type="button"
-              className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold hover:bg-white/25"
-              onClick={() => {
-                setName(tpl.label);
-                setColor(tpl.color);
-                setActivityType(tpl.activityType);
-                setGifUrl(tpl.gifUrl);
-              }}
-            >
-              {tpl.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <form
-        className="panel mt-3 space-y-3 p-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit(true);
-        }}
-      >
-        <label className="block text-xs font-bold text-white/80">
-          Profile name *
-          <input
-            className="ghost-field mt-1"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Studying, Coding, Deep Work"
-            autoFocus
-          />
-        </label>
-
-        <div>
-          <div className="flex items-center justify-between text-xs font-bold text-white/80">
-            <span>Discord Application ID *</span>
+          <section className="panel space-y-3 p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-white/75">
+                DCRP Preset Pack
+              </h2>
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-extrabold">
+                7 Profiles + Anime
+              </span>
+            </div>
+            <p className="text-xs leading-5 text-white/80">
+              Import the ready-to-use DCRP pack (Watching anime, Miku, Studying, Gaming, Just
+              online, Coding, Recording) with custom GIFs, Verified badge, and Discord buttons.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {dcrpProfiles.map((p) => (
+                <span
+                  key={p.id}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold"
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: p.color }}
+                  />
+                  {p.label}
+                </span>
+              ))}
+            </div>
             <button
               type="button"
-              className="underline hover:text-white"
-              onClick={() => {
-                void openUrl("https://discord.com/developers/applications");
-              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold tracking-wide text-black shadow-md transition hover:bg-white/90"
+              onClick={handleImportDcrp}
             >
-              Open Developer Portal
+              <SparklesIcon className="h-3.5 w-3.5" />
+              <span>IMPORT DCRP PRESET PACK</span>
             </button>
-          </div>
-          <input
-            className="ghost-field mt-1 font-mono text-[13px]"
-            value={clientId}
-            onChange={(event) => setClientId(event.target.value)}
-            placeholder="Paste Application ID from Discord"
-          />
-          <p className="mt-1 text-[11px] text-white/65">
-            In Discord Developer Portal, create an app — its name is what shows as your status.
-          </p>
+          </section>
+
+          <section className="panel space-y-2 p-4">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-white/70">
+              Quick Fill Custom Style
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {SUGGESTED_PROFILE_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.label}
+                  type="button"
+                  className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold transition hover:bg-white/25"
+                  onClick={() => {
+                    setName(tpl.label);
+                    setColor(tpl.color);
+                    setActivityType(tpl.activityType);
+                    setGifUrl(tpl.gifUrl);
+                  }}
+                >
+                  {tpl.label}
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
 
-        <div>
-          <p className="mb-1 text-xs font-bold text-white/80">Activity type</p>
-          <div className="grid grid-cols-4 gap-1.5">
-            {ACTIVITY_KINDS.map((kind) => (
-              <button
-                key={kind.id}
-                type="button"
-                className={`rounded-lg px-2 py-1.5 text-xs font-bold ${
-                  activityType === kind.id
-                    ? "bg-white text-black"
-                    : "bg-white/10 text-white/80 hover:bg-white/20"
-                }`}
-                onClick={() => setActivityType(kind.id)}
-              >
-                {kind.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <p className="mb-1 text-xs font-bold text-white/80">Theme color</p>
-          <div className="flex flex-wrap items-center gap-2">
-            {PROFILE_COLORS.map((swatch) => (
-              <button
-                key={swatch}
-                type="button"
-                aria-label={`Color ${swatch}`}
-                className={`h-6 w-6 rounded-full border-2 ${
-                  color.toLowerCase() === swatch.toLowerCase()
-                    ? "border-white scale-110"
-                    : "border-transparent"
-                }`}
-                style={{ backgroundColor: swatch }}
-                onClick={() => setColor(swatch)}
-              />
-            ))}
-          </div>
-        </div>
-
-        <label className="block text-xs font-bold text-white/80">
-          Activity GIF / Image URL (optional)
-          <input
-            className="ghost-field mt-1 text-xs"
-            value={gifUrl}
-            onChange={(event) => setGifUrl(event.target.value)}
-            placeholder="https://…gif"
-          />
-        </label>
-
-        <label className="block text-xs font-bold text-white/80">
-          Default task (optional)
-          <input
-            className="ghost-field mt-1"
-            value={defaultTask}
-            onChange={(event) => setDefaultTask(event.target.value)}
-            placeholder="What are you focusing on?"
-          />
-        </label>
-
-        <div className="grid grid-cols-3 gap-2">
-          <label className="block text-[11px] font-bold text-white/75">
-            Focus (min)
-            <input
-              type="number"
-              min={1}
-              className="ghost-field mt-1 text-center"
-              value={focusMinutes}
-              onChange={(event) => setFocusMinutes(Number(event.target.value) || 1)}
-            />
-          </label>
-          <label className="block text-[11px] font-bold text-white/75">
-            Short (min)
-            <input
-              type="number"
-              min={1}
-              className="ghost-field mt-1 text-center"
-              value={shortBreakMinutes}
-              onChange={(event) => setShortBreakMinutes(Number(event.target.value) || 1)}
-            />
-          </label>
-          <label className="block text-[11px] font-bold text-white/75">
-            Long (min)
-            <input
-              type="number"
-              min={1}
-              className="ghost-field mt-1 text-center"
-              value={longBreakMinutes}
-              onChange={(event) => setLongBreakMinutes(Number(event.target.value) || 1)}
-            />
-          </label>
-        </div>
-
-        <button type="submit" className="primary-btn mt-2 w-full" disabled={!canSaveWithId}>
-          SAVE & START
-        </button>
-
-        <button
-          type="button"
-          disabled={!canSaveOffline}
-          className="w-full pt-1 text-center text-xs font-bold text-white/75 underline hover:text-white disabled:opacity-40"
-          onClick={() => submit(false)}
+        <form
+          className="panel space-y-3.5 p-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit(true);
+          }}
         >
-          Continue without Discord ID for now
-        </button>
-      </form>
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/75">
+            Or Create Custom Profile
+          </h2>
+
+          <label className="block text-xs font-bold text-white/80">
+            Profile name *
+            <input
+              className="ghost-field mt-1"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Studying, Coding, Deep Work"
+              autoFocus
+            />
+          </label>
+
+          <div>
+            <div className="flex items-center justify-between text-xs font-bold text-white/80">
+              <span>Discord Application ID *</span>
+              <button
+                type="button"
+                className="underline hover:text-white"
+                onClick={() => {
+                  void openUrl("https://discord.com/developers/applications");
+                }}
+              >
+                Open Developer Portal
+              </button>
+            </div>
+            <input
+              className="ghost-field mt-1 font-mono text-[13px]"
+              value={clientId}
+              onChange={(event) => setClientId(event.target.value)}
+              placeholder="Paste Application ID from Discord"
+            />
+            <p className="mt-1 text-[11px] text-white/65">
+              In Discord Developer Portal, create an app — its name shows as your activity title.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <p className="mb-1 text-xs font-bold text-white/80">Activity type</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {ACTIVITY_KINDS.map((kind) => (
+                  <button
+                    key={kind.id}
+                    type="button"
+                    className={`rounded-lg px-2 py-1.5 text-xs font-bold ${
+                      activityType === kind.id
+                        ? "bg-white text-black"
+                        : "bg-white/10 text-white/80 hover:bg-white/20"
+                    }`}
+                    onClick={() => setActivityType(kind.id)}
+                  >
+                    {kind.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-white/80">Theme color</p>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {PROFILE_COLORS.map((swatch) => (
+                  <button
+                    key={swatch}
+                    type="button"
+                    aria-label={`Color ${swatch}`}
+                    className={`h-6 w-6 rounded-full border-2 transition ${
+                      color.toLowerCase() === swatch.toLowerCase()
+                        ? "scale-110 border-white"
+                        : "border-transparent"
+                    }`}
+                    style={{ backgroundColor: swatch }}
+                    onClick={() => setColor(swatch)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-bold text-white/80">
+              Activity GIF / Image URL
+              <input
+                className="ghost-field mt-1 text-xs"
+                value={gifUrl}
+                onChange={(event) => setGifUrl(event.target.value)}
+                placeholder="https://…gif (optional)"
+              />
+            </label>
+
+            <label className="block text-xs font-bold text-white/80">
+              Default task
+              <input
+                className="ghost-field mt-1"
+                value={defaultTask}
+                onChange={(event) => setDefaultTask(event.target.value)}
+                placeholder="Optional default task"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <label className="block text-[11px] font-bold text-white/75">
+              Focus (min)
+              <input
+                type="number"
+                min={1}
+                className="ghost-field mt-1 text-center"
+                value={focusMinutes}
+                onChange={(event) => setFocusMinutes(Number(event.target.value) || 1)}
+              />
+            </label>
+            <label className="block text-[11px] font-bold text-white/75">
+              Short (min)
+              <input
+                type="number"
+                min={1}
+                className="ghost-field mt-1 text-center"
+                value={shortBreakMinutes}
+                onChange={(event) => setShortBreakMinutes(Number(event.target.value) || 1)}
+              />
+            </label>
+            <label className="block text-[11px] font-bold text-white/75">
+              Long (min)
+              <input
+                type="number"
+                min={1}
+                className="ghost-field mt-1 text-center"
+                value={longBreakMinutes}
+                onChange={(event) => setLongBreakMinutes(Number(event.target.value) || 1)}
+              />
+            </label>
+          </div>
+
+          <button type="submit" className="primary-btn mt-1 w-full" disabled={!canSaveWithId}>
+            SAVE & START
+          </button>
+
+          <button
+            type="button"
+            disabled={!canSaveOffline}
+            className="w-full pt-0.5 text-center text-xs font-bold text-white/75 underline hover:text-white disabled:opacity-40"
+            onClick={() => submit(false)}
+          >
+            Continue without Discord ID for now
+          </button>
+        </form>
+      </main>
     </div>
   );
 }

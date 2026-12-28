@@ -1,12 +1,11 @@
+import { AppHeader } from "./AppHeader";
 import { DiscordPreview } from "./DiscordPreview";
+import { PauseIcon, PlayIcon, ResetIcon, SkipIcon } from "./Icons";
 import { ModeAnimeBar } from "./ModeAnimeBar";
-import { isMacOS } from "../lib/platform";
 import {
   activeClientId,
   currentMode,
   resetTimer,
-  setAlwaysOnTop,
-  setCompactMode,
   setScreen,
   setTask,
   skipPhase,
@@ -14,20 +13,19 @@ import {
   toggleTimer,
   useAppState,
 } from "../store";
-import { durationForPhase, formatTime, PHASE_COLORS } from "../timer/engine";
+import { durationForPhase, formatTime, PHASE_COLORS, phaseLabel } from "../timer/engine";
 import type { PresencePreview, TimerPhase } from "../types";
 
-const PHASES: { id: TimerPhase; label: string }[] = [
-  { id: "focus", label: "Pomodoro" },
-  { id: "shortBreak", label: "Short" },
-  { id: "longBreak", label: "Long" },
+const PHASES: { id: TimerPhase; label: string; short: string }[] = [
+  { id: "focus", label: "Pomodoro", short: "Pomodoro" },
+  { id: "shortBreak", label: "Short Break", short: "Short" },
+  { id: "longBreak", label: "Long Break", short: "Long" },
 ];
 
 export function TimerScreen({ preview }: { preview: PresencePreview }) {
   const state = useAppState();
   const mode = currentMode();
   const clientId = activeClientId();
-  const isMac = isMacOS();
   const bg = PHASE_COLORS[state.timerRuntime.phase] ?? mode.color;
   const dots = Array.from({ length: state.timer.sessionsUntilLongBreak }, (_, i) => i);
   const filled =
@@ -37,192 +35,211 @@ export function TimerScreen({ preview }: { preview: PresencePreview }) {
   const total = durationForPhase(state.timerRuntime.phase, state.timer);
   const progress = Math.min(1, Math.max(0, 1 - state.timerRuntime.remainingMs / total));
 
-  const statusText = !state.rpcEnabled
-    ? "Off"
-    : !clientId
-      ? "No ID"
-      : state.rpcStatus.connected
-        ? "Live"
-        : "Waiting";
+  const timerCard = (
+    <section className="panel relative flex flex-col items-center justify-between overflow-hidden px-5 pt-5 pb-6 text-center">
+      {preview.largeImage ? (
+        <img
+          src={preview.largeImage}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+        />
+      ) : null}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-black/25 to-black/45" />
+
+      <div className="relative flex w-full flex-col items-center">
+        <div className="mb-5 flex justify-center gap-1 rounded-full bg-black/25 p-1">
+          {PHASES.map((phase) => {
+            const active = state.timerRuntime.phase === phase.id;
+            return (
+              <button
+                key={phase.id}
+                type="button"
+                className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  active
+                    ? "bg-white text-black shadow-sm"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
+                }`}
+                onClick={() => switchPhase(phase.id)}
+              >
+                {state.compactMode ? phase.short : phase.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className={`relative mx-auto grid place-items-center ${
+            state.compactMode ? "h-[195px] w-[195px]" : "h-[224px] w-[224px]"
+          }`}
+        >
+          <svg viewBox="0 0 240 240" className="pointer-events-none absolute inset-0 -rotate-90">
+            <circle
+              cx="120"
+              cy="120"
+              r="104"
+              fill="none"
+              stroke="rgba(255,255,255,0.16)"
+              strokeWidth="10"
+            />
+            <circle
+              cx="120"
+              cy="120"
+              r="104"
+              fill="none"
+              stroke="white"
+              strokeWidth="10"
+              strokeLinecap="round"
+              className="transition-[stroke-dashoffset] duration-300 ease-out"
+              strokeDasharray={2 * Math.PI * 104}
+              strokeDashoffset={2 * Math.PI * 104 * (1 - progress)}
+            />
+          </svg>
+          <div className="pointer-events-none flex flex-col items-center">
+            <span className="timer-digits">{formatTime(state.timerRuntime.remainingMs)}</span>
+            <span className="mt-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/70">
+              {phaseLabel(state.timerRuntime.phase)}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-col items-center gap-3">
+          <button
+            type="button"
+            className="primary-btn flex items-center justify-center gap-2"
+            onClick={toggleTimer}
+          >
+            {state.timerRuntime.running ? (
+              <>
+                <PauseIcon className="h-4 w-4" />
+                <span>PAUSE</span>
+              </>
+            ) : (
+              <>
+                <PlayIcon className="h-4 w-4" />
+                <span>START</span>
+              </>
+            )}
+          </button>
+
+          <div className="flex items-center justify-center gap-3 text-xs font-extrabold text-white/85">
+            <button
+              type="button"
+              className="flex items-center gap-1.5 rounded-full bg-white/12 px-3.5 py-1.5 transition hover:bg-white/22"
+              onClick={resetTimer}
+            >
+              <ResetIcon className="h-3.5 w-3.5" />
+              <span>Reset</span>
+            </button>
+            <button
+              type="button"
+              className="flex items-center gap-1.5 rounded-full bg-white/12 px-3.5 py-1.5 transition hover:bg-white/22"
+              onClick={skipPhase}
+            >
+              <SkipIcon className="h-3.5 w-3.5" />
+              <span>Skip Phase</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
+  const taskCard = (
+    <section className="panel space-y-3.5 p-4">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-white/65">
+          Current Session
+        </p>
+        <span className="text-xs font-bold text-white/80">
+          {state.completedFocusToday} {state.completedFocusToday === 1 ? "session" : "sessions"} ·{" "}
+          {state.focusMinutesToday} min today
+        </span>
+      </div>
+
+      <div className="relative">
+        <input
+          className="ghost-field pr-9"
+          value={state.task}
+          onChange={(event) => setTask(event.target.value)}
+          placeholder="What are you focusing on?"
+        />
+        {state.task ? (
+          <button
+            type="button"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-xs font-bold text-white/60 hover:bg-white/15 hover:text-white"
+            onClick={() => setTask("")}
+            title="Clear task"
+          >
+            ✕
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex items-center justify-between pt-0.5">
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1.5">
+            {dots.map((dot) => (
+              <span
+                key={dot}
+                className={`h-2.5 w-2.5 rounded-full transition ${
+                  dot < filled ? "bg-white shadow-sm" : "bg-white/25"
+                }`}
+              />
+            ))}
+          </div>
+          <span className="text-xs font-bold text-white/70">
+            Cycle {Math.min(filled, state.timer.sessionsUntilLongBreak)}/
+            {state.timer.sessionsUntilLongBreak}
+          </span>
+        </div>
+
+        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white/80">
+          Space to {state.timerRuntime.running ? "pause" : "start"}
+        </span>
+      </div>
+    </section>
+  );
 
   return (
     <div
       className={`flex min-h-full flex-col ${state.compactMode ? "compact" : ""}`}
       style={{ ["--focus-bg" as string]: bg }}
     >
-      <header
-        data-tauri-drag-region
-        className={`flex items-center justify-between py-2.5 pr-5 ${isMac ? "pl-20" : "pl-5"}`}
-      >
-        <h1
-          data-tauri-drag-region
-          className="min-w-0 truncate text-lg font-extrabold tracking-wide"
-        >
-          {preview.appName}
-        </h1>
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/80">
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              state.rpcStatus.connected && state.rpcEnabled && clientId
-                ? "bg-emerald-300"
-                : !clientId && state.rpcEnabled
-                  ? "bg-amber-300"
-                  : "bg-white/40"
-            }`}
-          />
-          <button
-            type="button"
-            className="hover:underline"
-            title={!clientId ? "Add a Discord Application ID in Settings" : "Discord RPC status"}
-            onClick={() => {
-              if (!clientId) setScreen("settings");
-            }}
-          >
-            {statusText}
-          </button>
-          <IconToggle
-            label={state.alwaysOnTop ? "Unpin" : "Pin"}
-            active={state.alwaysOnTop}
-            onClick={() => setAlwaysOnTop(!state.alwaysOnTop)}
-          />
-          <IconToggle
-            label={state.compactMode ? "Full" : "Mini"}
-            active={state.compactMode}
-            onClick={() => setCompactMode(!state.compactMode)}
-          />
-        </div>
-      </header>
-
+      <AppHeader />
       <ModeAnimeBar />
 
-      <div className="relative mx-5 mt-4 overflow-hidden rounded-3xl bg-black/15 px-4 pt-5 pb-6 text-center">
-        {preview.largeImage ? (
-          <img
-            src={preview.largeImage}
-            alt=""
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+      {state.compactMode ? (
+        <div className="flex flex-1 flex-col gap-3 px-5 pt-3 pb-4">
+          {timerCard}
+          <input
+            className="ghost-field text-center"
+            value={state.task}
+            onChange={(event) => setTask(event.target.value)}
+            placeholder="What are you working on?"
           />
-        ) : null}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 to-black/35" />
-        <div className="relative">
-          <div className="mb-4 flex justify-center gap-1">
-            {PHASES.map((phase) => {
-              const active = state.timerRuntime.phase === phase.id;
-              return (
-                <button
-                  key={phase.id}
-                  type="button"
-                  className={`rounded-full px-3 py-1.5 text-sm font-bold ${
-                    active ? "bg-white/25" : "text-white/80 hover:bg-white/10"
-                  }`}
-                  onClick={() => switchPhase(phase.id)}
-                >
-                  {phase.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="relative mx-auto mb-1 grid h-[210px] w-[210px] place-items-center">
-            <svg viewBox="0 0 240 240" className="pointer-events-none absolute inset-0 -rotate-90">
-              <circle
-                cx="120"
-                cy="120"
-                r="104"
-                fill="none"
-                stroke="rgba(255,255,255,0.18)"
-                strokeWidth="10"
-              />
-              <circle
-                cx="120"
-                cy="120"
-                r="104"
-                fill="none"
-                stroke="white"
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeDasharray={2 * Math.PI * 104}
-                strokeDashoffset={2 * Math.PI * 104 * (1 - progress)}
-              />
-            </svg>
-            <div className="timer-digits pointer-events-none">
-              {formatTime(state.timerRuntime.remainingMs)}
-            </div>
-          </div>
-
-          <button type="button" className="primary-btn mt-4" onClick={toggleTimer}>
-            {state.timerRuntime.running ? "PAUSE" : "START"}
-          </button>
-
-          <div className="mt-4 flex justify-center gap-5 text-sm font-bold text-white/85">
-            <button type="button" onClick={resetTimer}>
-              Reset
+          <div className="mt-auto flex items-center justify-between px-2 pt-1 text-xs font-extrabold text-white/85">
+            <button type="button" className="hover:underline" onClick={() => setScreen("library")}>
+              Anime Library
             </button>
-            <button type="button" onClick={skipPhase}>
-              Skip
+            <button type="button" className="hover:underline" onClick={() => setScreen("settings")}>
+              Settings
             </button>
           </div>
         </div>
-      </div>
-
-      <div className="px-5 pt-4">
-        <input
-          className="ghost-field text-center"
-          value={state.task}
-          onChange={(event) => setTask(event.target.value)}
-          placeholder="What are you working on?"
-        />
-        <div className="mt-3 flex items-center justify-between text-sm text-white/85">
-          <div className="flex gap-1.5">
-            {dots.map((dot) => (
-              <span
-                key={dot}
-                className={`h-2.5 w-2.5 rounded-full ${
-                  dot < filled ? "bg-white" : "bg-white/30"
-                }`}
-              />
-            ))}
+      ) : (
+        <main className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-4 px-5 pt-3 pb-5 md:grid-cols-[1.08fr_0.92fr]">
+          {timerCard}
+          <div className="flex flex-col gap-4">
+            {taskCard}
+            <DiscordPreview
+              preview={preview}
+              connected={state.rpcStatus.connected}
+              rpcEnabled={state.rpcEnabled}
+              hasClientId={Boolean(clientId)}
+            />
           </div>
-          <span>
-            {state.completedFocusToday} today · {state.focusMinutesToday} min
-          </span>
-        </div>
-      </div>
-
-      {!state.compactMode ? (
-        <div className="mt-4 px-5">
-          <DiscordPreview preview={preview} />
-        </div>
-      ) : null}
-
-      <nav className="mt-auto flex justify-between px-8 py-5 text-sm font-extrabold tracking-wide text-white/90">
-        <button type="button" onClick={() => setScreen("library")}>
-          Library
-        </button>
-        <button type="button" onClick={() => setScreen("settings")}>
-          Settings
-        </button>
-      </nav>
+        </main>
+      )}
     </div>
-  );
-}
-
-function IconToggle({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={`rounded-full px-2 py-1 ${active ? "bg-white/25" : "bg-white/10"}`}
-      onClick={onClick}
-    >
-      {label}
-    </button>
   );
 }

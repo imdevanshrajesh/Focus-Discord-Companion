@@ -1,4 +1,12 @@
-import type { ActivityKind, Mode, PersistedState, TimerRuntime, TimerSettings } from "./types";
+import type {
+  ActivityKind,
+  Mode,
+  PersistedState,
+  PresenceButton,
+  PresetGroup,
+  TimerRuntime,
+  TimerSettings,
+} from "./types";
 import { MODE_GIFS, PHASE_GIFS } from "./media";
 import { durationForPhase } from "./timer/engine";
 
@@ -84,6 +92,24 @@ function normalizeActivityType(value: unknown): ActivityKind {
   return "playing";
 }
 
+function normalizePresetGroup(value: unknown): PresetGroup | undefined {
+  if (value === "miku" || value === "gaming") return value;
+  return undefined;
+}
+
+function normalizeButtons(raw: unknown): PresenceButton[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const parsed = raw
+    .filter((item): item is Partial<PresenceButton> => Boolean(item && typeof item === "object"))
+    .map((b) => ({
+      label: typeof b.label === "string" ? b.label.trim() : "",
+      url: typeof b.url === "string" ? b.url.trim() : "",
+    }))
+    .filter((b) => b.label.length > 0 && b.url.length > 0)
+    .slice(0, 2);
+  return parsed.length > 0 ? parsed : undefined;
+}
+
 export function mergePersisted(raw: unknown): PersistedState {
   const base = defaultPersisted();
   if (!raw || typeof raw !== "object") return base;
@@ -106,6 +132,13 @@ export function mergePersisted(raw: unknown): PersistedState {
         gifUrl: typeof mode.gifUrl === "string" ? mode.gifUrl : "",
         clientId,
         defaultTask: typeof mode.defaultTask === "string" ? mode.defaultTask : undefined,
+        defaultDetails: typeof mode.defaultDetails === "string" ? mode.defaultDetails : undefined,
+        defaultState: typeof mode.defaultState === "string" ? mode.defaultState : undefined,
+        largeText: typeof mode.largeText === "string" ? mode.largeText : undefined,
+        smallImage: typeof mode.smallImage === "string" ? mode.smallImage : undefined,
+        smallText: typeof mode.smallText === "string" ? mode.smallText : undefined,
+        buttons: normalizeButtons(mode.buttons),
+        presetGroup: normalizePresetGroup(mode.presetGroup),
       };
     });
 

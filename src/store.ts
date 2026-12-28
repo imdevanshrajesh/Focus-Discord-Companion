@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { defaultPersisted, defaultRuntime, mergePersisted, todayStamp } from "./defaults";
+import { mergeDcrpAnimeIntoPersisted, mergeDcrpIntoPersisted } from "./dcrp";
 import {
   durationForPhase,
   formatTime,
@@ -223,12 +224,8 @@ export function createProfileId(): string {
   return `profile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function addProfile(
-  input: Omit<Mode, "id"> & { id?: string },
-  activate = true,
-): Mode {
-  const prev = currentMode();
-  const profile: Mode = {
+function normalizeModeInput(input: Omit<Mode, "id"> & { id?: string }): Mode {
+  return {
     id: input.id || createProfileId(),
     label: input.label.trim() || "Focus",
     color: input.color || "#ba4949",
@@ -236,7 +233,22 @@ export function addProfile(
     gifUrl: input.gifUrl.trim(),
     clientId: input.clientId.trim(),
     defaultTask: input.defaultTask?.trim() || undefined,
+    defaultDetails: input.defaultDetails?.trim() || undefined,
+    defaultState: input.defaultState?.trim() || undefined,
+    largeText: input.largeText?.trim() || undefined,
+    smallImage: input.smallImage?.trim() || undefined,
+    smallText: input.smallText?.trim() || undefined,
+    buttons: input.buttons?.filter((b) => b.label.trim() && b.url.trim()).slice(0, 2),
+    presetGroup: input.presetGroup,
   };
+}
+
+export function addProfile(
+  input: Omit<Mode, "id"> & { id?: string },
+  activate = true,
+): Mode {
+  const prev = currentMode();
+  const profile = normalizeModeInput(input);
   const modes = [...state.modes, profile];
   const shouldApplyDefaultTask =
     activate &&
@@ -253,20 +265,28 @@ export function addProfile(
   return profile;
 }
 
+export function importDcrpPack() {
+  const merged = mergeDcrpIntoPersisted(persistedFrom(state));
+  setState({
+    ...state,
+    ...merged,
+  });
+}
+
+export function importDcrpAnime() {
+  const merged = mergeDcrpAnimeIntoPersisted(persistedFrom(state));
+  setState({
+    ...state,
+    ...merged,
+  });
+}
+
 export function completeSetup(
   input: Omit<Mode, "id"> & { id?: string },
   timerOverrides?: Partial<TimerSettings>,
 ): Mode {
   const timer = timerOverrides ? { ...state.timer, ...timerOverrides } : state.timer;
-  const profile: Mode = {
-    id: input.id || createProfileId(),
-    label: input.label.trim() || "Focus",
-    color: input.color || "#ba4949",
-    activityType: input.activityType || "playing",
-    gifUrl: input.gifUrl.trim(),
-    clientId: input.clientId.trim(),
-    defaultTask: input.defaultTask?.trim() || undefined,
-  };
+  const profile = normalizeModeInput(input);
   const existingIdx = state.modes.findIndex((m) => m.id === profile.id);
   const modes =
     existingIdx >= 0

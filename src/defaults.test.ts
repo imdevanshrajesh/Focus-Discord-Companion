@@ -8,6 +8,7 @@ import {
   deleteProfile,
   getState,
   hydrate,
+  importDcrpPack,
   setMode,
 } from "./store";
 
@@ -107,5 +108,24 @@ describe("defaults & local profiles", () => {
     deleteProfile(second.id);
     expect(getState().modes).toHaveLength(0);
     expect(getState().setupComplete).toBe(false);
+  });
+
+  it("imports DCRP preset pack idempotently and preserves DCRP profile metadata", () => {
+    hydrate({});
+    importDcrpPack();
+    expect(getState().setupComplete).toBe(true);
+    expect(getState().modes).toHaveLength(7);
+    expect(getState().anime).toHaveLength(3);
+
+    // Calling import again does not duplicate profiles or anime presets.
+    importDcrpPack();
+    expect(getState().modes).toHaveLength(7);
+    expect(getState().anime).toHaveLength(3);
+
+    const reloaded = mergePersisted(getState());
+    const miku = reloaded.modes.find((m) => m.id === "dcrp-miku");
+    expect(miku?.presetGroup).toBe("miku");
+    expect(miku?.buttons).toHaveLength(2);
+    expect(miku?.smallText).toBe("Verified Status");
   });
 });

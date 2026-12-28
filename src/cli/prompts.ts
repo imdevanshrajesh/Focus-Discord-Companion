@@ -3,6 +3,12 @@ import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { searchAnime } from "../anime/anilist";
 import { PROFILE_COLORS, SUGGESTED_PROFILE_TEMPLATES } from "../defaults";
+import {
+  DCRP_GAME_PRESETS,
+  DCRP_MIKU_PRESETS,
+  mergeDcrpAnimeIntoPersisted,
+  mergeDcrpIntoPersisted,
+} from "../dcrp";
 import type { ActivityKind, AnimePreset, Mode, PersistedState } from "../types";
 
 interface PromptSession {
@@ -167,8 +173,21 @@ export async function runSetupWizard(
     console.log("====================================================");
     console.log("  FOCUS (Terminal Edition) — First-Time Setup");
     console.log("====================================================");
-    console.log("No hardcoded Discord IDs are used. Everything you enter");
-    console.log(`is saved locally to:\n  ${storePath}\n`);
+    console.log("No hardcoded Discord IDs are used unless you choose to");
+    console.log("import the DCRP preset pack. Everything is saved locally to:");
+    console.log(`  ${storePath}\n`);
+
+    const setupChoice = (
+      await ask(
+        rl,
+        "Choose [1] Create custom profile or [2] Import DCRP preset pack (7 profiles + anime)",
+        "1",
+      )
+    ).trim();
+
+    if (setupChoice === "2") {
+      return mergeDcrpIntoPersisted(state);
+    }
 
     const profile = await askProfileFields(rl, null);
     console.log("\nTimer durations:");
@@ -219,6 +238,7 @@ export async function runProfileManager(state: PersistedState): Promise<Persiste
       console.log("\nActions:");
       console.log("  [number] Switch to profile");
       console.log("  [a] Add new profile");
+      console.log("  [i] Import DCRP preset pack (7 profiles)");
       console.log("  [e] Edit a profile");
       console.log("  [d] Delete a profile");
       console.log("  [b] Back to timer\n");
@@ -234,10 +254,38 @@ export async function runProfileManager(state: PersistedState): Promise<Persiste
           currentModeId: chosen.id,
           task: chosen.defaultTask ?? next.task,
         };
+        if (chosen.presetGroup === "miku" || chosen.presetGroup === "gaming") {
+          const presets =
+            chosen.presetGroup === "miku" ? DCRP_MIKU_PRESETS : DCRP_GAME_PRESETS;
+          console.log(`\n--- ${chosen.label} Activity Presets ---`);
+          presets.forEach((p, pIdx) => {
+            console.log(`  ${pIdx + 1}. ${p.label} (${p.details})`);
+          });
+          const pickRaw = (
+            await rl.question("Choose preset number (or Enter to keep current): ")
+          ).trim();
+          const pick = Number(pickRaw) - 1;
+          if (Number.isInteger(pick) && pick >= 0 && pick < presets.length) {
+            const preset = presets[pick];
+            next.modes = next.modes.map((m) =>
+              m.id === chosen.id
+                ? {
+                    ...m,
+                    defaultDetails: preset.details,
+                    defaultState: preset.state,
+                    gifUrl: preset.largeImage ?? m.gifUrl,
+                    largeText: preset.largeText ?? m.largeText,
+                  }
+                : m,
+            );
+          }
+        }
         break;
       }
 
-      if (cmd === "a") {
+      if (cmd === "i") {
+        next = mergeDcrpIntoPersisted(next);
+      } else if (cmd === "a") {
         console.log("\n--- New Profile ---");
         const created = await askProfileFields(rl, null);
         next.modes.push(created);
@@ -336,11 +384,16 @@ export async function runAnimePrompt(state: PersistedState): Promise<PersistedSt
       console.log("\nActions:");
       console.log("  [number] Equip preset");
       console.log("  [s] Search AniList & add");
+      console.log("  [p] Import DCRP anime presets (One Piece, Naruto)");
       console.log("  [u] Unequip anime");
       console.log("  [b] Back\n");
 
       const cmd = (await rl.question("Select: ")).trim().toLowerCase();
       if (!cmd || cmd === "b" || cmd === "q") break;
+      if (cmd === "p") {
+        next = mergeDcrpAnimeIntoPersisted(next);
+        continue;
+      }
       if (cmd === "u") {
         next.equippedAnimeId = null;
         break;

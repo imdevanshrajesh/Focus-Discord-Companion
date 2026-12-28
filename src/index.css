@@ -14,11 +14,12 @@ body,
 
 body {
   margin: 0;
-  font-family: Nunito, "Avenir Next", "Segoe UI", sans-serif;
+  font-family: Nunito, "Avenir Next", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--focus-bg);
   color: #fff;
   overflow: hidden;
   user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
@@ -32,32 +33,42 @@ select {
   min-height: 100vh;
   height: 100vh;
   overflow-y: auto;
-  background: var(--focus-bg);
+  background:
+    radial-gradient(circle at 18% 0%, rgb(255 255 255 / 0.14), transparent 52%),
+    radial-gradient(circle at 86% 100%, rgb(0 0 0 / 0.24), transparent 56%),
+    var(--focus-bg);
   transition: background-color 400ms ease;
 }
 
 .timer-digits {
   font-weight: 800;
-  font-size: 78px;
-  letter-spacing: -2px;
+  font-size: 74px;
+  letter-spacing: -2.5px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  text-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
 }
 
 .compact .timer-digits {
-  font-size: 64px;
+  font-size: 62px;
 }
 
 .ghost-field {
   width: 100%;
-  border: none;
+  border: 1px solid rgb(255 255 255 / 0.12);
   outline: none;
-  background: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.13);
   color: #fff;
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: 12px;
+  padding: 10px 13px;
   font-size: 14px;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ghost-field:focus {
+  border-color: rgb(255 255 255 / 0.42);
+  background: rgb(255 255 255 / 0.18);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.12);
 }
 
 .ghost-field::placeholder {
@@ -68,14 +79,20 @@ select {
   background: #fff;
   color: var(--focus-bg);
   border: none;
-  border-radius: 10px;
-  min-width: 168px;
-  padding: 13px 26px;
-  font-size: 17px;
+  border-radius: 12px;
+  min-width: 176px;
+  padding: 13px 28px;
+  font-size: 16px;
   font-weight: 800;
-  letter-spacing: 0.1em;
-  box-shadow: 0 6px 0 rgb(0 0 0 / 0.14);
+  letter-spacing: 0.12em;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.16), 0 12px 24px rgb(0 0 0 / 0.18);
   cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+}
+
+.primary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 0 rgb(0 0 0 / 0.16), 0 14px 28px rgb(0 0 0 / 0.22);
 }
 
 .primary-btn:disabled {
@@ -85,27 +102,37 @@ select {
 
 .primary-btn:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 4px 0 rgb(0 0 0 / 0.12);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.14);
 }
 
 .panel {
-  background: rgb(0 0 0 / 0.18);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 16px;
-  backdrop-filter: blur(10px);
+  background: rgb(0 0 0 / 0.2);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
 }
 
 .gif-thumb {
   object-fit: cover;
-  background: rgb(0 0 0 / 0.2);
+  background: rgb(0 0 0 / 0.25);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 7px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.25);
+  background: rgb(255 255 255 / 0.22);
   border-radius: 99px;
 }

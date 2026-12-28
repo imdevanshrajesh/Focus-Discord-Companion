@@ -108,4 +108,50 @@ describe("mapPresence", () => {
     expect(preview.end).toBeUndefined();
     expect(preview.timeLabel).toBe("Paused");
   });
+
+  it("ignores equipped anime when mode is not watching", () => {
+    const preview = mapPresence({
+      mode: studying,
+      anime,
+      task: "math",
+      timer: idle,
+      phaseGifs: PHASE_GIFS,
+    });
+    expect(preview.details).toBe("Studying • math");
+    expect(preview.largeImage).toBe(MODE_GIFS.studying);
+    expect(preview.buttons).toEqual([]);
+  });
+
+  it("maps DCRP profile buttons, default text, and verified small badge", () => {
+    const dcrpCoding: Mode = {
+      id: "dcrp-coding",
+      label: "Coding",
+      color: "#3d5a80",
+      activityType: "playing",
+      gifUrl: "https://example.com/coding.gif",
+      clientId: "1509459568671854652",
+      defaultDetails: "Writing code",
+      defaultState: "Focused on a project",
+      largeText: "Coding",
+      smallImage: "https://media.tenor.com/WQ67K3ynhV0AAAAM/verified.gif",
+      smallText: "Verified Status",
+      buttons: [
+        { label: "GitHub", url: "https://github.com/urnotdeva" },
+        { label: "Portfolio", url: "https://urnotdeva.com/" },
+      ],
+    };
+    const preview = mapPresence({
+      mode: dcrpCoding,
+      anime: null,
+      task: "",
+      timer: idle,
+      phaseGifs: PHASE_GIFS,
+    });
+    expect(preview.details).toBe("Writing code");
+    expect(preview.state).toBe("Focused on a project");
+    expect(preview.largeText).toBe("Coding");
+    expect(preview.smallImage).toBe("https://media.tenor.com/WQ67K3ynhV0AAAAM/verified.gif");
+    expect(preview.smallText).toBe("Verified Status");
+    expect(preview.buttons).toHaveLength(2);
+  });
 });
