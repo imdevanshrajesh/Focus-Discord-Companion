@@ -1,2 +1,0 @@
-echo "alias dcrp='/Users/noyuehere/Documents/Project/DCRP/.venv/bin/python /Users/noyuehere/Documents/Project/DCRP/main.py'" >> ~/.zshrc
-
