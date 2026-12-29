@@ -1,8 +1,9 @@
 [package]
 name = "focus"
-version = "0.1.0"
-description = "Cross-platform Pomodoro timer with Discord Rich Presence"
-authors = ["you"]
+version = "0.2.0"
+description = "Focus — The open-source Discord companion (RPC, Mod/Theme Manager, Webhook Studio)"
+authors = ["Deva"]
+license = "GPL-3.0-only"
 edition = "2021"
 
 [lib]
@@ -17,9 +18,11 @@ tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-opener = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-autostart = "2"
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 discord-rich-presence = "0.2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
 [profile.release]
 codegen-units = 1

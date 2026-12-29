@@ -41,15 +41,12 @@ export interface UninstallInfo {
   dataDir: string;
   settingsPath: string;
   settingsExists: boolean;
-  cliPaths: string[];
   autostartEnabled: boolean;
   packageManagerHint: string | null;
 }
 
 export interface UninstallResult {
   exited: boolean;
-  removedCliPaths: string[];
-  failedCliPaths: string[];
   removedData: boolean;
   message: string;
 }
@@ -58,9 +55,6 @@ export async function getUninstallInfo(): Promise<UninstallInfo> {
   return invoke<UninstallInfo>("get_uninstall_info");
 }
 
-export async function uninstallApp(
-  deleteData: boolean,
-  removeCli: boolean,
-): Promise<UninstallResult> {
-  return invoke<UninstallResult>("uninstall_app", { deleteData, removeCli });
+export async function uninstallApp(deleteData: boolean): Promise<UninstallResult> {
+  return invoke<UninstallResult>("uninstall_app", { deleteData });
 }

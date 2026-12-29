@@ -1,7 +1,14 @@
 export type TimerPhase = "focus" | "shortBreak" | "longBreak";
 export type ActivityKind = "playing" | "watching" | "listening" | "competing";
-export type Screen = "timer" | "library" | "settings";
+export type Screen = "timer" | "library" | "mods" | "webhooks" | "settings";
 export type PresetGroup = "miku" | "gaming";
+export type DiscordChannel = "stable" | "ptb" | "canary";
+
+export interface ModPathOverrides {
+  vencord: string;
+  betterdiscord: string;
+  betterdiscordChannel: DiscordChannel;
+}
 
 export interface Mode {
   id: string;
@@ -59,6 +66,7 @@ export interface PersistedState {
   statsDate: string;
   completedFocusToday: number;
   focusMinutesToday: number;
+  modOverrides: ModPathOverrides;
 }
 
 export interface TimerRuntime {

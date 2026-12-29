@@ -13,7 +13,6 @@ export function UninstallModal({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deleteData, setDeleteData] = useState(false);
-  const [removeCli, setRemoveCli] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<UninstallResult | null>(null);
 
@@ -23,7 +22,6 @@ export function UninstallModal({ onClose }: { onClose: () => void }) {
       .then((data) => {
         if (!active) return;
         setInfo(data);
-        setRemoveCli(data.cliPaths.length > 0);
         setLoading(false);
       })
       .catch((err) => {
@@ -43,7 +41,7 @@ export function UninstallModal({ onClose }: { onClose: () => void }) {
       setPersistHandler(null);
     }
     try {
-      const res = await uninstallApp(deleteData, removeCli);
+      const res = await uninstallApp(deleteData);
       setResult(res);
       if (!res.exited && deleteData) {
         setPersistHandler((data) => {
@@ -69,7 +67,7 @@ export function UninstallModal({ onClose }: { onClose: () => void }) {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
-      <div className="panel w-full max-w-md space-y-3 bg-[#1d1f24] p-4 text-left shadow-2xl">
+      <div className="panel panel-crosshair page-enter w-full max-w-md space-y-3 border-[var(--line-strong)] bg-[#111110] p-4 text-left shadow-2xl">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-extrabold text-red-200">Uninstall Focus</h2>
           {!busy ? (
@@ -88,11 +86,6 @@ export function UninstallModal({ onClose }: { onClose: () => void }) {
         ) : result ? (
           <div className="space-y-3">
             <p className="text-xs leading-5 text-white/90">{result.message}</p>
-            {result.failedCliPaths.length > 0 ? (
-              <p className="rounded-lg bg-amber-500/15 p-2 font-mono text-[11px] text-amber-200">
-                Could not remove without elevated permissions: {result.failedCliPaths.join(", ")}
-              </p>
-            ) : null}
             {!result.exited ? (
               <div className="flex justify-end">
                 <button
@@ -131,12 +124,6 @@ export function UninstallModal({ onClose }: { onClose: () => void }) {
                 <span className="font-bold text-white/90">Local Data: </span>
                 <span className="font-mono break-all">{info.dataDir}</span>
               </div>
-              {info.cliPaths.length > 0 ? (
-                <div>
-                  <span className="font-bold text-white/90">Terminal CLI: </span>
-                  <span className="font-mono break-all">{info.cliPaths.join(", ")}</span>
-                </div>
-              ) : null}
             </div>
 
             <div className="space-y-2 pt-1">
@@ -150,28 +137,11 @@ export function UninstallModal({ onClose }: { onClose: () => void }) {
                 <span>
                   <span className="font-bold">Delete saved profiles &amp; local settings</span>
                   <span className="block text-[11px] text-white/65">
-                    Removes <span className="font-mono">settings.json</span> (also shared with
-                    focus-cli) and app cache.
+                    Removes <span className="font-mono">settings.json</span>, webhook presets, and
+                    app cache.
                   </span>
                 </span>
               </label>
-
-              {info.cliPaths.length > 0 ? (
-                <label className="flex items-start gap-2.5 text-xs leading-5 text-white/90">
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={removeCli}
-                    onChange={(event) => setRemoveCli(event.target.checked)}
-                  />
-                  <span>
-                    <span className="font-bold">Also remove Terminal CLI (focus-cli)</span>
-                    <span className="block text-[11px] text-white/65">
-                      Deletes the detected <span className="font-mono">focus-cli</span> binary/link.
-                    </span>
-                  </span>
-                </label>
-              ) : null}
             </div>
 
             {error ? (

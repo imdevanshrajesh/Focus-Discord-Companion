@@ -5,7 +5,7 @@ Technical reference for building Focus from source, running tests, and understan
 ## Prerequisites
 
 - [Node.js 22+](https://nodejs.org/)
-- [Rust](https://rustup.rs/) (only needed for the Desktop App; `focus-cli` runs with Node.js alone)
+- [Rust](https://rustup.rs/)
 - Platform dependencies for Tauri:
   - **macOS:** Xcode Command Line Tools (`xcode-select --install`)
   - **Windows:** Microsoft C++ Build Tools & WebView2
@@ -22,10 +22,8 @@ cd Focus-Discord-RPC
 npm install
 ```
 
-- **Run Terminal CLI:** `npm run cli`
 - **Run Desktop App (dev):** `npm run tauri:dev`
 - **Build Desktop App installers:** `npm run tauri:build`
-- **Build standalone CLI bundle:** `npm run cli:build`
 
 ## Tests & Checks
 
@@ -33,18 +31,17 @@ npm install
 npm test
 npm run typecheck
 npm run build
-npm run cli:build
-cargo check --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 ## Local Storage Locations
 
-Both the Desktop App and `focus-cli` read and write the same `settings.json` file:
+Focus reads and writes its local settings, saved webhook targets, and presets in your OS app data directory:
 
-- **macOS:** `~/Library/Application Support/com.focus.rpc/settings.json`
-- **Windows:** `%APPDATA%\com.focus.rpc\settings.json`
-- **Linux:** `~/.local/share/com.focus.rpc/settings.json` (or `$XDG_DATA_HOME/com.focus.rpc/settings.json`)
+- **macOS:** `~/Library/Application Support/com.focus.rpc/`
+- **Windows:** `%APPDATA%\com.focus.rpc\`
+- **Linux:** `~/.local/share/com.focus.rpc/` (or `$XDG_DATA_HOME/com.focus.rpc/`)
 
 ## Automated GitHub Releases
 
-Every push to `main` or version tag (`v*`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml), which builds and publishes installers for **macOS** (`.dmg`, `.app.tar.gz`), **Windows** (`.exe`, `.msi`), **Linux** (`.AppImage`, `.deb`, `.rpm`), and standalone **`focus-cli`** binaries to [Releases](https://github.com/imdevanshrajesh/Focus-Discord-RPC/releases).
+Every push to `main` or version tag (`v*`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml), which builds and publishes installers for **macOS** (`.dmg`, `.app.tar.gz`), **Windows** (`.exe`, `.msi`), and **Linux** (`.AppImage`, `.deb`, `.rpm`) to [Releases](https://github.com/imdevanshrajesh/Focus-Discord-RPC/releases).

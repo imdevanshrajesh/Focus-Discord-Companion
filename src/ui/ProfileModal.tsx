@@ -70,7 +70,7 @@ export function ProfileModal({
       }}
     >
       <form
-        className="panel w-full max-w-2xl space-y-4 bg-[#1b1d22] p-5 text-left shadow-2xl"
+        className="panel panel-crosshair page-enter w-full max-w-2xl space-y-4 border-[var(--line-strong)] bg-[#111110] p-5 text-left shadow-2xl"
         onSubmit={(event) => {
           event.preventDefault();
           if (!canSave) return;

@@ -1,6 +1,5 @@
 use crate::rpc::RpcHandle;
 use serde::Serialize;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use tauri::{AppHandle, Manager, State};
@@ -19,7 +18,6 @@ pub struct UninstallInfo {
     pub data_dir: String,
     pub settings_path: String,
     pub settings_exists: bool,
-    pub cli_paths: Vec<String>,
     pub autostart_enabled: bool,
     pub package_manager_hint: Option<String>,
 }
@@ -28,8 +26,6 @@ pub struct UninstallInfo {
 #[serde(rename_all = "camelCase")]
 pub struct UninstallResult {
     pub exited: bool,
-    pub removed_cli_paths: Vec<String>,
-    pub failed_cli_paths: Vec<String>,
     pub removed_data: bool,
     pub message: String,
 }
@@ -39,6 +35,7 @@ struct AppInstallTarget {
     kind: String,
     app_path: Option<PathBuf>,
     can_remove: bool,
+    #[allow(dead_code)]
     uninstall_command: Option<String>,
     package_manager_hint: Option<String>,
 }
@@ -50,87 +47,15 @@ fn is_dev_target_path(path: &Path) -> bool {
         || normalized.contains("/target/release/")
 }
 
-fn is_dev_repo_dir(dir: &Path) -> bool {
-    dir.join("package.json").is_file() && dir.join("src/cli/index.ts").is_file()
-}
-
-fn is_inside_dev_repo(path: &Path) -> bool {
-    let mut cur = path.parent();
-    while let Some(dir) = cur {
-        if is_dev_repo_dir(dir) {
-            return true;
-        }
-        cur = dir.parent();
-    }
-    false
-}
-
 fn is_symlink(path: &Path) -> bool {
     std::fs::symlink_metadata(path)
         .map(|m| m.file_type().is_symlink())
         .unwrap_or(false)
 }
 
-pub fn detect_cli_paths() -> Vec<String> {
-    let mut candidates = BTreeSet::new();
-    let names: &[&str] = if cfg!(target_os = "windows") {
-        &["focus-cli.exe", "focus-cli.cmd", "focus-cli.ps1"]
-    } else {
-        &["focus-cli"]
-    };
-
-    let mut search_dirs: Vec<PathBuf> = Vec::new();
-    if let Some(path_var) = std::env::var_os("PATH") {
-        search_dirs.extend(std::env::split_paths(&path_var));
-    }
-
-    if let Some(home) = home_dir() {
-        if cfg!(target_os = "windows") {
-            search_dirs.push(home.join(".local").join("bin"));
-            if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-                let local_path = PathBuf::from(local);
-                search_dirs.push(local_path.join("Programs").join("focus-cli"));
-                search_dirs.push(local_path.join("focus-cli"));
-            }
-            if let Some(appdata) = std::env::var_os("APPDATA") {
-                search_dirs.push(PathBuf::from(appdata).join("npm"));
-            }
-        } else {
-            search_dirs.push(home.join(".local").join("bin"));
-            search_dirs.push(home.join("bin"));
-            search_dirs.push(home.join(".npm-global").join("bin"));
-            search_dirs.push(home.join(".bun").join("bin"));
-            search_dirs.push(PathBuf::from("/usr/local/bin"));
-            search_dirs.push(PathBuf::from("/opt/homebrew/bin"));
-        }
-    }
-
-    for dir in search_dirs {
-        for name in names {
-            let candidate = dir.join(name);
-            let exists = std::fs::symlink_metadata(&candidate).is_ok();
-            if !exists {
-                continue;
-            }
-            if !is_symlink(&candidate) && is_inside_dev_repo(&candidate) {
-                continue;
-            }
-            candidates.insert(candidate.to_string_lossy().into_owned());
-        }
-    }
-
-    candidates.into_iter().collect()
-}
-
+#[cfg(target_os = "macos")]
 fn home_dir() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        std::env::var_os("USERPROFILE").map(PathBuf::from)
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        std::env::var_os("HOME").map(PathBuf::from)
-    }
+    std::env::var_os("HOME").map(PathBuf::from)
 }
 
 #[cfg(target_os = "macos")]
@@ -197,7 +122,11 @@ fn find_windows_uninstall_entry() -> Option<(String, Option<PathBuf>)> {
                     for kline in key_text.lines() {
                         let kt = kline.trim();
                         if kt.starts_with("UninstallString") {
-                            if let Some(val) = kt.split("REG_SZ").nth(1).or_else(|| kt.split("REG_EXPAND_SZ").nth(1)) {
+                            if let Some(val) = kt
+                                .split("REG_SZ")
+                                .nth(1)
+                                .or_else(|| kt.split("REG_EXPAND_SZ").nth(1))
+                            {
                                 uninstall = Some(val.trim().to_string());
                             }
                         } else if kt.starts_with("InstallLocation") {
@@ -461,7 +390,6 @@ pub fn get_uninstall_info(app: AppHandle) -> Result<UninstallInfo, String> {
         data_dir: data_dir.to_string_lossy().into_owned(),
         settings_path: settings_path.to_string_lossy().into_owned(),
         settings_exists: settings_path.exists(),
-        cli_paths: detect_cli_paths(),
         autostart_enabled,
         package_manager_hint: target.package_manager_hint,
     })
@@ -472,26 +400,13 @@ pub fn uninstall_app(
     app: AppHandle,
     rpc: State<RpcHandle>,
     delete_data: bool,
-    remove_cli: bool,
 ) -> Result<UninstallResult, String> {
     rpc.send_quit();
     let _ = app.autolaunch().disable();
 
-    let mut removed_cli_paths = Vec::new();
-    let mut failed_cli_paths = Vec::new();
     let mut deferred_paths: Vec<PathBuf> = Vec::new();
-
-    if remove_cli {
-        for raw_path in detect_cli_paths() {
-            let p = PathBuf::from(&raw_path);
-            match remove_path_if_exists(&p) {
-                Ok(()) => removed_cli_paths.push(raw_path),
-                Err(_) => failed_cli_paths.push(raw_path),
-            }
-        }
-    }
-
     let mut removed_data = false;
+
     if delete_data {
         if let Ok(data_dir) = app.path().app_data_dir() {
             if data_dir.exists() {
@@ -538,10 +453,8 @@ pub fn uninstall_app(
         }
         return Ok(UninstallResult {
             exited: false,
-            removed_cli_paths,
-            failed_cli_paths,
             removed_data,
-            message: "Development build detected — Focus executable was kept, while login item and selected data/CLI targets were cleaned up.".into(),
+            message: "Development build detected — Focus executable was kept, while login item and selected local data were cleaned up.".into(),
         });
     }
 
@@ -555,8 +468,6 @@ pub fn uninstall_app(
 
     Ok(UninstallResult {
         exited: true,
-        removed_cli_paths,
-        failed_cli_paths,
         removed_data,
         message: "Focus is closing and finishing uninstallation.".into(),
     })

@@ -92,7 +92,7 @@ export function LibraryScreen() {
     <div className="flex min-h-full flex-col pb-6">
       <AppHeader />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-4 px-5 pt-4">
+      <main className="mx-auto w-full max-w-5xl flex-1 space-y-4 px-6 pt-5">
         {!isWatching ? (
           <div className="panel flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
             <p className="text-white/85">
@@ -262,7 +262,7 @@ export function LibraryScreen() {
           className="fixed inset-0 z-30 flex items-end justify-center bg-black/55 p-4 sm:items-center"
         >
           <form
-            className="panel w-full max-w-lg space-y-2.5 bg-[#1d1f24] p-5"
+            className="panel panel-crosshair page-enter w-full max-w-lg space-y-2.5 border-[var(--line-strong)] bg-[#111110] p-5"
             onSubmit={(event) => {
               event.preventDefault();
               saveForm(true);

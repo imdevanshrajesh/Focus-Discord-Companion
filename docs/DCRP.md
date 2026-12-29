@@ -7,7 +7,6 @@ The [`DCRP/`](../DCRP/) folder contains the original standalone Python Discord R
 Focus includes all of DCRP's profiles, artwork, verified badge, custom Discord buttons, and sub-presets as an **optional 1-click import**:
 
 - **Desktop App:** Click **Import DCRP Preset Pack** on First-Time Setup, or **+ DCRP Pack** in **Settings → Local Profiles** (and **+ DCRP Anime Presets** in **Anime**).
-- **Terminal CLI:** Run `focus-cli import-dcrp`, select option `2` in the setup wizard, or press `p` → `i` inside the terminal UI.
 
 ### Included Profiles & Sub-Presets
 

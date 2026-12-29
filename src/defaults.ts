@@ -1,6 +1,8 @@
 import type {
   ActivityKind,
+  DiscordChannel,
   Mode,
+  ModPathOverrides,
   PersistedState,
   PresenceButton,
   PresetGroup,
@@ -50,6 +52,12 @@ export const DEFAULT_TIMER: TimerSettings = {
   soundEnabled: true,
 };
 
+export const DEFAULT_MOD_OVERRIDES: ModPathOverrides = {
+  vencord: "",
+  betterdiscord: "",
+  betterdiscordChannel: "stable",
+};
+
 export function todayStamp(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
@@ -72,6 +80,7 @@ export function defaultPersisted(): PersistedState {
     statsDate: todayStamp(),
     completedFocusToday: 0,
     focusMinutesToday: 0,
+    modOverrides: { ...DEFAULT_MOD_OVERRIDES },
   };
 }
 
@@ -95,6 +104,11 @@ function normalizeActivityType(value: unknown): ActivityKind {
 function normalizePresetGroup(value: unknown): PresetGroup | undefined {
   if (value === "miku" || value === "gaming") return value;
   return undefined;
+}
+
+function normalizeChannel(value: unknown): DiscordChannel {
+  if (value === "ptb" || value === "canary") return value;
+  return "stable";
 }
 
 function normalizeButtons(raw: unknown): PresenceButton[] | undefined {
@@ -208,6 +222,15 @@ export function mergePersisted(raw: unknown): PersistedState {
     statsDate: typeof data.statsDate === "string" ? data.statsDate : base.statsDate,
     completedFocusToday: num(data.completedFocusToday, 0),
     focusMinutesToday: num(data.focusMinutesToday, 0),
+    modOverrides: {
+      vencord:
+        typeof data.modOverrides?.vencord === "string" ? data.modOverrides.vencord.trim() : "",
+      betterdiscord:
+        typeof data.modOverrides?.betterdiscord === "string"
+          ? data.modOverrides.betterdiscord.trim()
+          : "",
+      betterdiscordChannel: normalizeChannel(data.modOverrides?.betterdiscordChannel),
+    },
   };
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { getStorePath } from "../lib/rpc";
@@ -14,12 +15,13 @@ import {
   setRpcEnabled,
   setSetupComplete,
   setStartAtLogin,
+  updateModOverrides,
   updateMode,
   updateTimerSettings,
   useAppState,
 } from "../store";
 import { droppedHttpUrl } from "../media";
-import type { Mode, TimerPhase } from "../types";
+import type { DiscordChannel, Mode, TimerPhase } from "../types";
 import { AppHeader } from "./AppHeader";
 import { PlusIcon, SparklesIcon } from "./Icons";
 import { ProfileModal, type ProfileDraft } from "./ProfileModal";
@@ -75,7 +77,7 @@ export function SettingsScreen() {
     <div className="flex min-h-full flex-col pb-6">
       <AppHeader />
 
-      <main className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-4 px-5 pt-4 md:grid-cols-2">
+      <main className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-4 px-6 pt-5 md:grid-cols-2">
         <div className="space-y-4">
           <section className="panel space-y-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -103,9 +105,8 @@ export function SettingsScreen() {
             </div>
 
             <p className="text-xs leading-5 text-white/75">
-              Profiles are saved locally and shared with <span className="font-mono">focus-cli</span>.
-              Each profile can define its own Discord Application ID, GIF, verified badge, and
-              buttons.
+              Profiles are saved locally on your device. Each profile can define its own Discord
+              Application ID, GIF, verified badge, and buttons.
             </p>
 
             <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
@@ -248,13 +249,118 @@ export function SettingsScreen() {
             ))}
           </section>
 
+          <section className="panel space-y-3 p-4">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-white/75">
+              Client Mod Folders
+            </h2>
+            <p className="text-xs leading-5 text-white/70">
+              Leave blank to auto-detect official OS folders. Set a custom path for portable or
+              non-standard installs.
+            </p>
+            <div className="space-y-2.5">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-white/75">
+                  Vencord folder override
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    className="ghost-field flex-1 py-1.5 font-mono text-xs"
+                    value={state.modOverrides.vencord}
+                    onChange={(e) => updateModOverrides({ vencord: e.target.value })}
+                    placeholder="Auto-detected OS Vencord path"
+                  />
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold hover:bg-white/25"
+                    onClick={async () => {
+                      const picked = await openDialog({
+                        directory: true,
+                        multiple: false,
+                        title: "Select Vencord folder",
+                      }).catch(() => null);
+                      if (typeof picked === "string") updateModOverrides({ vencord: picked });
+                    }}
+                  >
+                    Browse
+                  </button>
+                  {state.modOverrides.vencord ? (
+                    <button
+                      type="button"
+                      className="shrink-0 rounded-xl bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white/75 hover:bg-white/20"
+                      onClick={() => updateModOverrides({ vencord: "" })}
+                    >
+                      Reset
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-white/75">
+                  BetterDiscord folder override
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    className="ghost-field flex-1 py-1.5 font-mono text-xs"
+                    value={state.modOverrides.betterdiscord}
+                    onChange={(e) => updateModOverrides({ betterdiscord: e.target.value })}
+                    placeholder="Auto-detected OS BetterDiscord path"
+                  />
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold hover:bg-white/25"
+                    onClick={async () => {
+                      const picked = await openDialog({
+                        directory: true,
+                        multiple: false,
+                        title: "Select BetterDiscord folder",
+                      }).catch(() => null);
+                      if (typeof picked === "string")
+                        updateModOverrides({ betterdiscord: picked });
+                    }}
+                  >
+                    Browse
+                  </button>
+                  {state.modOverrides.betterdiscord ? (
+                    <button
+                      type="button"
+                      className="shrink-0 rounded-xl bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white/75 hover:bg-white/20"
+                      onClick={() => updateModOverrides({ betterdiscord: "" })}
+                    >
+                      Reset
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span className="text-xs font-bold text-white/75">
+                  BetterDiscord channel data folder
+                </span>
+                <select
+                  value={state.modOverrides.betterdiscordChannel}
+                  onChange={(e) =>
+                    updateModOverrides({
+                      betterdiscordChannel: e.target.value as DiscordChannel,
+                    })
+                  }
+                  className="rounded-xl border border-white/14 bg-black/30 px-2.5 py-1 text-xs font-bold text-white outline-none"
+                >
+                  <option value="stable">stable</option>
+                  <option value="ptb">ptb</option>
+                  <option value="canary">canary</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
           <section className="panel flex items-center justify-between gap-3 border border-red-400/25 p-4">
             <div>
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-red-200/90">
                 Uninstall Focus
               </h2>
               <p className="mt-0.5 text-xs text-white/70">
-                Remove app, autostart, local data, or CLI.
+                Remove app, autostart, and local data.
               </p>
             </div>
             <button

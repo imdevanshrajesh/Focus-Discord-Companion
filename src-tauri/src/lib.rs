@@ -1,7 +1,10 @@
+mod fs_safe;
+mod mods;
 mod rpc;
 mod store;
 mod tray;
 mod uninstall;
+mod webhooks;
 
 use tauri::Manager;
 
@@ -13,6 +16,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();
             let tray_ok = match tray::create(&handle) {
@@ -54,6 +58,19 @@ pub fn run() {
             tray::update_tray,
             uninstall::get_uninstall_info,
             uninstall::uninstall_app,
+            mods::detect_client_mods,
+            mods::mod_list_dir,
+            mods::mod_read_text,
+            mods::mod_write_text,
+            mods::mod_delete_file,
+            mods::mod_restore_backup,
+            mods::mod_open_folder,
+            mods::mod_restart_discord,
+            webhooks::send_discord_webhook,
+            webhooks::load_webhook_presets,
+            webhooks::save_webhook_presets,
+            webhooks::load_saved_webhook_targets,
+            webhooks::save_saved_webhook_targets,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

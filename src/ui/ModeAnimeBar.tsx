@@ -63,7 +63,7 @@ export function ModeAnimeBar() {
   }
 
   return (
-    <div className="space-y-2 px-5 pt-3">
+    <div className="mx-auto w-full max-w-5xl space-y-2 px-6 pt-4">
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
         {state.modes.map((item) => {
           const active = item.id === mode.id;
@@ -77,18 +77,18 @@ export function ModeAnimeBar() {
                   setModalMode(item);
                 }}
                 title="Click to switch · Right-click to edit"
-                className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-xs font-extrabold transition ${
+                className={`flex shrink-0 items-center gap-2 rounded-lg border py-1.5 pr-3 pl-1.5 text-xs font-semibold transition-all ${
                   active
-                    ? "bg-white text-black shadow-md"
-                    : "bg-white/14 text-white hover:bg-white/24"
+                    ? "border-[var(--invert)] bg-[var(--invert)] text-[var(--invert-fg)] shadow-sm"
+                    : "border-[var(--line)] bg-[#111110] text-[#9c9890] hover:border-[var(--line-strong)] hover:text-[#f0ede6]"
                 }`}
                 onClick={() => setMode(item.id)}
               >
                 {gif ? (
-                  <img src={gif} alt="" className="gif-thumb h-6 w-6 rounded-full" />
+                  <img src={gif} alt="" className="gif-thumb h-5 w-5 rounded-md" />
                 ) : (
                   <span
-                    className="h-6 w-6 rounded-full border border-white/25"
+                    className="h-5 w-5 rounded-md border border-white/20"
                     style={{ backgroundColor: item.color }}
                   />
                 )}
@@ -100,7 +100,7 @@ export function ModeAnimeBar() {
 
         <button
           type="button"
-          className="flex shrink-0 items-center gap-1 rounded-full border border-dashed border-white/30 bg-white/8 px-3 py-1.5 text-xs font-extrabold text-white/90 transition hover:bg-white/18"
+          className="flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-[var(--line-strong)] bg-transparent px-3 py-1.5 font-mono text-[11px] font-medium text-[#9c9890] transition hover:border-[#f0ede6] hover:text-[#f0ede6]"
           onClick={() => setModalMode("create")}
         >
           <PlusIcon className="h-3.5 w-3.5" />
@@ -110,7 +110,7 @@ export function ModeAnimeBar() {
         {mode.id ? (
           <button
             type="button"
-            className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-black/20 px-2.5 py-1.5 text-[11px] font-bold text-white/75 transition hover:bg-black/30 hover:text-white"
+            className="bk-btn-ghost ml-auto shrink-0 px-2.5 py-1.5 font-mono text-[11px]"
             onClick={() => setModalMode(mode)}
             title="Edit active profile"
           >
@@ -122,7 +122,7 @@ export function ModeAnimeBar() {
 
       {isWatching ? (
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
-          <span className="flex shrink-0 items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-white/65">
+          <span className="flex shrink-0 items-center gap-1 font-mono text-[10px] font-medium uppercase tracking-wider text-[#6e6b64]">
             <TvIcon className="h-3 w-3" />
             <span>Anime</span>
           </span>
@@ -130,14 +130,14 @@ export function ModeAnimeBar() {
             <>
               <button
                 type="button"
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition ${
+                className={`shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                   !anime
-                    ? "bg-white/28 text-white"
-                    : "bg-white/10 text-white/75 hover:bg-white/20"
+                    ? "border-[var(--line-strong)] bg-[#1c1c1a] text-[#f0ede6]"
+                    : "border-[var(--line)] bg-[#111110] text-[#9c9890] hover:text-[#f0ede6]"
                 }`}
                 onClick={() => equipAnime(null)}
               >
-                No anime
+                None
               </button>
               {state.anime.map((item) => {
                 const active = anime?.id === item.id;
@@ -146,21 +146,21 @@ export function ModeAnimeBar() {
                   <button
                     key={item.id}
                     type="button"
-                    className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-xs font-bold transition ${
+                    className={`flex shrink-0 items-center gap-1.5 rounded-md border py-1 pr-2.5 pl-1 text-xs font-medium transition ${
                       active
-                        ? "bg-white text-black shadow-sm"
-                        : "bg-white/12 text-white hover:bg-white/22"
+                        ? "border-[var(--invert)] bg-[var(--invert)] text-[var(--invert-fg)]"
+                        : "border-[var(--line)] bg-[#111110] text-[#9c9890] hover:border-[var(--line-strong)] hover:text-[#f0ede6]"
                     }`}
                     onClick={() => equipAnime(item.id)}
                   >
-                    {art ? <img src={art} alt="" className="gif-thumb h-5 w-5 rounded-full" /> : null}
+                    {art ? <img src={art} alt="" className="gif-thumb h-5 w-5 rounded" /> : null}
                     <span className="max-w-32 truncate">{item.name}</span>
                   </button>
                 );
               })}
               <button
                 type="button"
-                className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/80 hover:bg-white/20"
+                className="bk-btn-ghost shrink-0 px-2.5 py-1 font-mono text-[11px]"
                 onClick={() => setScreen("library")}
               >
                 + Manage
@@ -169,7 +169,7 @@ export function ModeAnimeBar() {
           ) : (
             <button
               type="button"
-              className="rounded-full bg-white/14 px-3 py-1 text-xs font-bold text-white/85 hover:bg-white/24"
+              className="bk-btn-ghost px-3 py-1 text-xs"
               onClick={() => setScreen("library")}
             >
               + Pick or search anime in Library
@@ -180,8 +180,8 @@ export function ModeAnimeBar() {
 
       {subPresets.length > 0 ? (
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <span className="flex shrink-0 items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-white/65">
-            <SparklesIcon className="h-3 w-3" />
+          <span className="flex shrink-0 items-center gap-1 font-mono text-[10px] font-medium uppercase tracking-wider text-[#6e6b64]">
+            <SparklesIcon className="h-3 w-3 text-[#e9762b]" />
             <span>{mode.presetGroup === "miku" ? "Miku" : "Game"}</span>
           </span>
           {subPresets.map((preset) => {
@@ -191,10 +191,10 @@ export function ModeAnimeBar() {
               <button
                 key={preset.id}
                 type="button"
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition ${
+                className={`shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                   active
-                    ? "bg-white text-black shadow-sm"
-                    : "bg-white/12 text-white/85 hover:bg-white/22"
+                    ? "border-[var(--invert)] bg-[var(--invert)] text-[var(--invert-fg)]"
+                    : "border-[var(--line)] bg-[#111110] text-[#9c9890] hover:border-[var(--line-strong)] hover:text-[#f0ede6]"
                 }`}
                 onClick={() => applySubPreset(preset)}
               >

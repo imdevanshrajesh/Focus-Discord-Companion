@@ -5,9 +5,12 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isEnabled } from "@tauri-apps/plugin-autostart";
 import { LibraryScreen } from "./ui/LibraryScreen";
+import { ModManagerScreen } from "./ui/mods/ModManagerScreen";
 import { SettingsScreen } from "./ui/SettingsScreen";
 import { SetupScreen } from "./ui/SetupScreen";
+import { Sidebar } from "./ui/Sidebar";
 import { TimerScreen } from "./ui/TimerScreen";
+import { WebhookStudioScreen } from "./ui/webhooks/WebhookStudioScreen";
 import {
   activeClientId,
   currentMode,
@@ -85,15 +88,24 @@ export default function App() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.code !== "Space") return;
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (needsSetup) return;
+      const el = event.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        el?.isContentEditable ||
+        el?.closest(".cm-editor")
+      ) {
+        return;
+      }
+      if (needsSetup || state.screen !== "timer") return;
       event.preventDefault();
       toggleTimer();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [needsSetup]);
+  }, [needsSetup, state.screen]);
 
   useEffect(() => {
     let unlistenStatus: (() => void) | undefined;
@@ -175,7 +187,7 @@ export default function App() {
     if (!state.hydrated) return;
     const size = state.compactMode
       ? new LogicalSize(380, 560)
-      : new LogicalSize(840, 640);
+      : new LogicalSize(1160, 740);
     void getCurrentWindow()
       .setSize(size)
       .catch(() => undefined);
@@ -193,15 +205,30 @@ export default function App() {
   let screen = <TimerScreen preview={preview} />;
   if (needsSetup) screen = <SetupScreen onDone={() => setScreen("timer")} />;
   else if (state.screen === "library") screen = <LibraryScreen />;
+  else if (state.screen === "mods") screen = <ModManagerScreen />;
+  else if (state.screen === "webhooks") screen = <WebhookStudioScreen />;
   else if (state.screen === "settings") screen = <SettingsScreen />;
+
+  const showSidebar = state.hydrated && !needsSetup && !state.compactMode;
 
   return (
     <div
       className="app-shell"
-      style={{ ["--focus-bg" as string]: bg }}
+      style={{ ["--focus-accent" as string]: bg }}
       onMouseDown={handleMouseDown}
     >
-      {state.hydrated ? screen : <div className="px-6 pt-10 text-sm text-white/80">Loading…</div>}
+      {!state.hydrated ? (
+        <div className="flex flex-1 items-center justify-center font-mono text-xs text-[#9c9890]">
+          Loading workspace…
+        </div>
+      ) : (
+        <>
+          {showSidebar ? <Sidebar /> : null}
+          <div key={needsSetup ? "setup" : state.screen} className="bk-main-viewport page-enter">
+            {screen}
+          </div>
+        </>
+      )}
     </div>
   );
 }

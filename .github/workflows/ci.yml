@@ -36,6 +36,4 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
-      - run: npm run cli:build
-      - run: node dist-cli/focus-cli.mjs --help
       - run: cargo check --manifest-path src-tauri/Cargo.toml

@@ -22,15 +22,13 @@ export function DiscordPreview({
 
   return (
     <section className="panel no-drag p-4 text-left">
-      <div className="mb-2.5 flex items-center justify-between">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-white/65">
-          Discord Rich Presence
-        </p>
+      <div className="mb-3 flex items-center justify-between">
+        <p className="bk-eyebrow">Discord Rich Presence</p>
         <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+          className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider ${
             connected && rpcEnabled && hasClientId
-              ? "bg-emerald-500/20 text-emerald-200"
-              : "bg-white/10 text-white/65"
+              ? "border-[#4ead6b]/40 bg-[#4ead6b]/15 text-[#4ead6b]"
+              : "border-[var(--line)] bg-[#070706] text-[#9c9890]"
           }`}
         >
           {badgeLabel}

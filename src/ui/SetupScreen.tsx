@@ -5,6 +5,7 @@ import { createDcrpProfiles } from "../dcrp";
 import { isMacOS } from "../lib/platform";
 import { completeSetup, importDcrpPack, useAppState } from "../store";
 import type { ActivityKind } from "../types";
+import { BuildkreLogo } from "./BuildkreLogo";
 import { SparklesIcon } from "./Icons";
 
 const ACTIVITY_KINDS: { id: ActivityKind; label: string }[] = [
@@ -60,44 +61,48 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div
-      className="flex min-h-full flex-col pb-8"
-      style={{ ["--focus-bg" as string]: color }}
-    >
+    <div className="flex min-h-full flex-col pb-10">
       <header
         data-tauri-drag-region
-        className={`flex items-center justify-between border-b border-white/10 bg-black/10 py-3 pr-5 ${
+        className={`flex items-center justify-between border-b border-[var(--line)] bg-[#0a0a09]/85 py-3.5 pr-6 backdrop-blur-md ${
           isMac ? "pl-20" : "pl-6"
         }`}
       >
-        <span
-          data-tauri-drag-region
-          className="text-xs font-extrabold uppercase tracking-widest text-white/80"
-        >
-          Focus · First-Time Setup
+        <div data-tauri-drag-region className="flex items-center gap-2.5">
+          <BuildkreLogo className="h-5 w-5 text-[#f0ede6]" />
+          <span
+            data-tauri-drag-region
+            className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-[#9c9890]"
+          >
+            Focus · First-Time Setup
+          </span>
+        </div>
+        <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#6e6b64]">
+          Made by BuildKRE
         </span>
       </header>
 
-      <main className="mx-auto grid w-full max-w-4xl flex-1 grid-cols-1 gap-5 px-6 pt-5 md:grid-cols-[0.9fr_1.1fr]">
-        <div className="flex flex-col gap-4">
+      <main className="mx-auto grid w-full max-w-4xl flex-1 grid-cols-1 gap-6 px-6 pt-7 md:grid-cols-[0.9fr_1.1fr]">
+        <div className="stagger-1 flex flex-col gap-4">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">Welcome to Focus</h1>
-            <p className="mt-2 text-sm leading-6 text-white/85">
-              Set up your own local profile and Discord Application ID. Everything stays locally on
-              your device and syncs with <span className="font-mono text-xs">focus-cli</span>.
+            <p className="bk-eyebrow">Welcome</p>
+            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#f0ede6]">
+              Welcome to Focus
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-[#9c9890]">
+              Set up your local profile and Discord Application ID. Everything stays strictly on
+              your device.
             </p>
           </div>
 
-          <section className="panel space-y-3 p-4">
+          <section className="panel panel-crosshair space-y-3 p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-extrabold uppercase tracking-wider text-white/75">
-                DCRP Preset Pack
-              </h2>
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-extrabold">
+              <h2 className="bk-eyebrow">DCRP Preset Pack</h2>
+              <span className="rounded-md border border-[var(--line)] bg-[#070706] px-2 py-0.5 font-mono text-[10px] font-medium text-[#e9762b]">
                 7 Profiles + Anime
               </span>
             </div>
-            <p className="text-xs leading-5 text-white/80">
+            <p className="text-xs leading-5 text-[#9c9890]">
               Import the ready-to-use DCRP pack (Watching anime, Miku, Studying, Gaming, Just
               online, Coding, Recording) with custom GIFs, Verified badge, and Discord buttons.
             </p>
@@ -105,7 +110,7 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
               {dcrpProfiles.map((p) => (
                 <span
                   key={p.id}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[#070706] px-2 py-1 text-[11px] font-medium text-[#f0ede6]"
                 >
                   <span
                     className="h-2 w-2 rounded-full"
@@ -117,7 +122,7 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
             </div>
             <button
               type="button"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold tracking-wide text-black shadow-md transition hover:bg-white/90"
+              className="bk-btn-primary w-full py-2.5 font-mono text-xs uppercase tracking-wider"
               onClick={handleImportDcrp}
             >
               <SparklesIcon className="h-3.5 w-3.5" />

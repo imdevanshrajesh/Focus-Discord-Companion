@@ -12,6 +12,7 @@ import type {
   AnimePreset,
   AppState,
   Mode,
+  ModPathOverrides,
   PersistedState,
   Screen,
   TimerPhase,
@@ -64,6 +65,7 @@ export function persistedFrom(current: AppState): PersistedState {
     statsDate: current.statsDate,
     completedFocusToday: current.completedFocusToday,
     focusMinutesToday: current.focusMinutesToday,
+    modOverrides: current.modOverrides,
   };
 }
 
@@ -170,6 +172,12 @@ export function setCompactMode(compactMode: boolean) {
 
 export function setSetupComplete(setupComplete: boolean) {
   patch({ setupComplete });
+}
+
+export function updateModOverrides(partial: Partial<ModPathOverrides>) {
+  patch({
+    modOverrides: { ...state.modOverrides, ...partial },
+  });
 }
 
 export function setRpcStatus(connected: boolean) {
