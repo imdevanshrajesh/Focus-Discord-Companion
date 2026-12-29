@@ -1,6 +1,5 @@
 <div align="center">
-
-<img src="public/brand/buildkre/buildkre-symbol.svg" width="56" height="56" alt="BuildKRE Logo" />
+<img src="src-tauri/icons/128x128.png" width="112" height="112" alt="Focus Logo" />
 
 # Focus
 
