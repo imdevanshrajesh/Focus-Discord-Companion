@@ -427,20 +427,19 @@ pub fn uninstall_app(
         if let Ok(cache_dir) = app.path().app_cache_dir() {
             deferred_paths.push(cache_dir);
         }
-        if cfg!(target_os = "macos") {
-            if let Some(home) = home_dir() {
-                deferred_paths.push(home.join("Library/WebKit").join(APP_ID));
-                deferred_paths.push(home.join("Library/Caches").join(APP_ID));
-                deferred_paths.push(home.join("Library/HTTPStorages").join(APP_ID));
-                deferred_paths.push(
-                    home.join("Library/Saved Application State")
-                        .join(format!("{APP_ID}.savedState")),
-                );
-                deferred_paths.push(
-                    home.join("Library/Preferences")
-                        .join(format!("{APP_ID}.plist")),
-                );
-            }
+        #[cfg(target_os = "macos")]
+        if let Some(home) = home_dir() {
+            deferred_paths.push(home.join("Library/WebKit").join(APP_ID));
+            deferred_paths.push(home.join("Library/Caches").join(APP_ID));
+            deferred_paths.push(home.join("Library/HTTPStorages").join(APP_ID));
+            deferred_paths.push(
+                home.join("Library/Saved Application State")
+                    .join(format!("{APP_ID}.savedState")),
+            );
+            deferred_paths.push(
+                home.join("Library/Preferences")
+                    .join(format!("{APP_ID}.plist")),
+            );
         }
     }
 
